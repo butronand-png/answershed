@@ -26,6 +26,19 @@ SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 CANCELLED = "Cancelled by admin"  # el `error` que deja el botón Cancel del admin (R51)
 CANCELLABLE = ("queued", "running", "paused_budget")  # los estados en los que Cancel aplica
 
+# Tablero de feedback: los estados de una idea (el CHECK de feedback_idea) y los que se ven en /feedback.
+IDEA_STATUSES = ("pending", "under_review", "planned", "in_progress", "shipped", "rejected")
+PUBLIC_IDEA_STATUSES = ("under_review", "planned", "in_progress", "shipped")
+_IDEA_SORTS = {"top": "votes DESC, i.approved_at DESC, i.id DESC", "new": "i.approved_at DESC, i.id DESC"}
+_IDEA_COLS = ("i.id, i.title, i.body, i.email, i.status, i.from_team, i.consent_text, i.ip_hash, i.created_at, "
+              "i.approved_at")
+
+
+def _check_idea_status(status: str) -> None:
+    """Un estado fuera de IDEA_STATUSES es un error del código, no del visitante: ValueError antes del CHECK."""
+    if status not in IDEA_STATUSES:
+        raise ValueError(f"unknown idea status {status!r}")
+
 
 def is_cancelled(exp: dict) -> bool:
     """True si el admin lo canceló: el worker no lo corre y el pipeline se detiene al terminar la pasada."""
@@ -438,6 +451,136 @@ class Store:
             (email.strip().lower(), company, consent_text, ip_hash),
         )
         return row is not None
+
+    # --- Tablero de feedback ---
+
+    async def add_idea(
+        self, *, title: str, body: str, email: str | None, consent_text: str | None, ip_hash: str | None,
+        from_team: bool = False, status: str = "pending",
+    ) -> int:
+        """Guarda una idea y devuelve su id. Una idea con estado público (las del equipo) queda aprobada desde ya:
+        `approved_at = now()`. Las del formulario llegan `pending` y no se ven hasta que el admin las aprueba."""
+        _check_idea_status(status)
+        row = await self._fetchone(
+            """INSERT INTO feedback_idea (title, body, email, status, from_team, consent_text, ip_hash, approved_at)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, CASE WHEN %s THEN now() END) RETURNING id""",
+            (title, body, email, status, from_team, consent_text, ip_hash, status in PUBLIC_IDEA_STATUSES),
+        )
+        assert row is not None
+        return row["id"]
+
+    async def public_ideas(self, *, sort: str = "top", status: str | None = None) -> list[dict]:
+        """Las ideas de /feedback, solo en estados públicos y sin correo. `top`: más votos primero y, si empatan, la
+        aprobada más reciente; `new`: la aprobada más reciente primero. `status` filtra, pero nunca deja ver una idea
+        pendiente ni rechazada."""
+        order = _IDEA_SORTS.get(sort)
+        if order is None:
+            raise ValueError(f"unknown sort {sort!r}")
+        return await self._fetchall(
+            f"""SELECT i.id, i.title, i.body, i.status, i.from_team, i.approved_at, COUNT(v.voter_hash) AS votes
+                FROM feedback_idea i LEFT JOIN feedback_vote v ON v.idea_id = i.id
+                WHERE i.status = ANY(%s) AND (%s::text IS NULL OR i.status = %s::text)
+                GROUP BY i.id ORDER BY {order}""",
+            (list(PUBLIC_IDEA_STATUSES), status, status),
+        )
+
+    async def idea(self, id: int) -> dict | None:
+        """Una idea con todas sus columnas (correo incluido: solo para el admin) y `votes`."""
+        return await self._fetchone(
+            f"""SELECT {_IDEA_COLS}, COUNT(v.voter_hash) AS votes
+                FROM feedback_idea i LEFT JOIN feedback_vote v ON v.idea_id = i.id
+                WHERE i.id = %s GROUP BY i.id""",
+            (id,),
+        )
+
+    async def toggle_vote(self, idea_id: int, voter_hash: str) -> tuple[bool, int] | None:
+        """El botón de voto es un interruptor: si el votante no había votado la idea, suma su voto; si ya, lo quita.
+        Devuelve (votó ahora, votos de la idea), o None si la idea no existe o no es pública.
+
+        Todo en una transacción: la idea se lee con FOR SHARE (no se borra ni cambia de estado a la mitad) y el voto
+        se intenta con INSERT ... ON CONFLICT DO NOTHING; si no insertó nada, ya existía y se borra. Dos clics a la
+        vez con el mismo votante esperan uno al otro en la llave primaria: quedan 0 o 1 votos, nunca 2 ni un error."""
+        async with self._pool.connection() as conn:
+            async with conn.transaction():
+                cur = await conn.execute(
+                    "SELECT 1 FROM feedback_idea WHERE id = %s AND status = ANY(%s) FOR SHARE",
+                    (idea_id, list(PUBLIC_IDEA_STATUSES)),
+                )
+                if await cur.fetchone() is None:
+                    return None
+                cur = await conn.execute(
+                    """INSERT INTO feedback_vote (idea_id, voter_hash) VALUES (%s, %s)
+                       ON CONFLICT (idea_id, voter_hash) DO NOTHING RETURNING idea_id""",
+                    (idea_id, voter_hash),
+                )
+                voted = await cur.fetchone() is not None
+                if not voted:
+                    await conn.execute(
+                        "DELETE FROM feedback_vote WHERE idea_id = %s AND voter_hash = %s", (idea_id, voter_hash))
+                cur = await conn.execute("SELECT COUNT(*) AS votes FROM feedback_vote WHERE idea_id = %s", (idea_id,))
+                row = await cur.fetchone()
+                assert row is not None
+                return voted, row["votes"]
+
+    async def voted_idea_ids(self, voter_hash: str) -> list[int]:
+        """Los ids de las ideas públicas que votó este votante, para marcar "ya votaste" en /feedback."""
+        rows = await self._fetchall(
+            """SELECT v.idea_id FROM feedback_vote v JOIN feedback_idea i ON i.id = v.idea_id
+               WHERE v.voter_hash = %s AND i.status = ANY(%s) ORDER BY v.idea_id""",
+            (voter_hash, list(PUBLIC_IDEA_STATUSES)),
+        )
+        return [r["idea_id"] for r in rows]
+
+    async def pending_ideas(self) -> list[dict]:
+        """Las ideas por moderar, de la más vieja a la más nueva, con su correo."""
+        return await self._fetchall(
+            f"SELECT {_IDEA_COLS} FROM feedback_idea i WHERE i.status = 'pending' ORDER BY i.created_at, i.id")
+
+    async def published_ideas_admin(self) -> list[dict]:
+        """Las ideas públicas para el admin, la aprobada más reciente primero, con `votes` y correo. Las rechazadas no
+        salen."""
+        return await self._fetchall(
+            f"""SELECT {_IDEA_COLS}, COUNT(v.voter_hash) AS votes
+                FROM feedback_idea i LEFT JOIN feedback_vote v ON v.idea_id = i.id
+                WHERE i.status = ANY(%s)
+                GROUP BY i.id ORDER BY i.approved_at DESC NULLS LAST, i.id DESC""",
+            (list(PUBLIC_IDEA_STATUSES),),
+        )
+
+    async def count_pending_ideas(self) -> int:
+        row = await self._fetchone("SELECT COUNT(*) AS n FROM feedback_idea WHERE status = 'pending'")
+        assert row is not None
+        return row["n"]
+
+    async def set_idea_status(self, id: int, status: str) -> bool:
+        """Cambia el estado. La primera vez que la idea pasa a un estado público fija `approved_at`; los cambios
+        siguientes lo conservan. True si la idea existe."""
+        _check_idea_status(status)
+        row = await self._fetchone(
+            """UPDATE feedback_idea
+               SET status = %(status)s::text,
+                   approved_at = CASE WHEN approved_at IS NULL AND %(status)s::text = ANY(%(public)s) THEN now()
+                                      ELSE approved_at END
+               WHERE id = %(id)s RETURNING id""",
+            {"id": id, "status": status, "public": list(PUBLIC_IDEA_STATUSES)},
+        )
+        return row is not None
+
+    async def update_idea(self, id: int, *, title: str, body: str) -> bool:
+        """El admin corrige el título o la descripción (por ejemplo, para quitar datos personales). True si existe."""
+        row = await self._fetchone(
+            "UPDATE feedback_idea SET title = %s, body = %s WHERE id = %s RETURNING id", (title, body, id))
+        return row is not None
+
+    async def delete_idea(self, id: int) -> bool:
+        """Borra la idea; sus votos se van con ella (ON DELETE CASCADE). True si existía."""
+        row = await self._fetchone("DELETE FROM feedback_idea WHERE id = %s RETURNING id", (id,))
+        return row is not None
+
+    async def idea_titles(self) -> set[str]:
+        """Los títulos de todas las ideas, en cualquier estado: la siembra no repite una que ya existe."""
+        rows = await self._fetchall("SELECT title FROM feedback_idea")
+        return {r["title"] for r in rows}
 
     # --- Candado ---
 

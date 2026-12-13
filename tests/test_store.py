@@ -261,3 +261,117 @@ async def test_requeue_resets_the_failed_runs_and_keeps_their_cost(store, exp):
     assert {r["key"] for r in await store.pending_runs(exp, {"baseline", "no_search"})} == {
         f"{exp}|B0|1", f"{exp}|B0|2", f"{exp}|SB|0"}
     assert await store.spent_experiment(exp) == pytest.approx(0.017)
+
+
+# --- Tablero de feedback: ideas y votos ---
+
+async def _idea(store, title="Test ChatGPT too", **kw):
+    kw.setdefault("body", "Run the same experiment on another model.")
+    kw.setdefault("email", "ana@acme.com")
+    kw.setdefault("consent_text", "ok")
+    kw.setdefault("ip_hash", "net")
+    return await store.add_idea(title=title, **kw)
+
+async def test_pending_idea_is_not_public(store):
+    i = await _idea(store)
+    assert (await store.idea(i))["status"] == "pending" and (await store.idea(i))["approved_at"] is None
+    assert await store.public_ideas() == []
+    assert await store.count_pending_ideas() == 1
+    assert [r["id"] for r in await store.pending_ideas()] == [i]
+    assert await store.set_idea_status(i, "under_review") is True
+    rows = await store.public_ideas()
+    assert [r["id"] for r in rows] == [i]
+    assert set(rows[0]) == {"id", "title", "body", "status", "from_team", "approved_at", "votes"}
+    assert rows[0]["votes"] == 0 and rows[0]["approved_at"] is not None and rows[0]["from_team"] is False
+    assert await store.count_pending_ideas() == 0 and await store.pending_ideas() == []
+    admin = await store.published_ideas_admin()
+    assert [r["id"] for r in admin] == [i] and admin[0]["email"] == "ana@acme.com" and admin[0]["votes"] == 0
+    assert await store.set_idea_status(i, "rejected") is True
+    assert await store.public_ideas() == [] and await store.published_ideas_admin() == []
+    assert await store.set_idea_status(999999, "planned") is False
+
+async def test_a_team_idea_is_public_from_the_start_and_keeps_its_approval_date(store):
+    i = await _idea(store, email=None, consent_text=None, ip_hash=None, from_team=True, status="planned")
+    row = await store.idea(i)
+    assert row["from_team"] is True and row["email"] is None and row["approved_at"] is not None
+    assert row["votes"] == 0
+    first = row["approved_at"]
+    await store.set_idea_status(i, "shipped")
+    assert (await store.idea(i))["approved_at"] == first  # cambiar de estado no la vuelve a aprobar
+    assert await store.idea_titles() == {"Test ChatGPT too"}
+    assert await store.idea(999999) is None
+
+async def test_toggle_vote_adds_then_removes(store):
+    i = await _idea(store, status="under_review")
+    assert await store.toggle_vote(i, "h1") == (True, 1)
+    assert await store.voted_idea_ids("h1") == [i]
+    assert await store.toggle_vote(i, "h1") == (False, 0)
+    assert await store.voted_idea_ids("h1") == []
+    await store.toggle_vote(i, "h2")
+    assert await store.toggle_vote(i, "h3") == (True, 2)
+    assert (await store.idea(i))["votes"] == 2
+
+async def test_toggle_vote_on_pending_or_missing_idea_is_none(store):
+    pending = await _idea(store, title="Pending idea")
+    rejected = await _idea(store, title="Rejected idea")
+    await store.set_idea_status(rejected, "rejected")
+    assert await store.toggle_vote(pending, "h") is None
+    assert await store.toggle_vote(rejected, "h") is None
+    assert await store.toggle_vote(999999, "h") is None
+    assert await store._fetchall("SELECT * FROM feedback_vote") == []
+
+async def test_public_ideas_sort_and_filter(store):
+    two = await _idea(store, title="Two votes", status="under_review")
+    zero = await _idea(store, title="Zero votes", status="planned")
+    one = await _idea(store, title="One vote", status="planned")
+    await _idea(store, title="Still pending")
+    for i, day in ((two, 10), (zero, 12), (one, 11)):
+        await store._execute("UPDATE feedback_idea SET approved_at = %s WHERE id = %s",
+                             (datetime(2026, 12, day, tzinfo=timezone.utc), i))
+    for h in ("a", "b"):
+        await store.toggle_vote(two, h)
+    await store.toggle_vote(one, "a")
+    top = await store.public_ideas()
+    assert [(r["id"], r["votes"]) for r in top] == [(two, 2), (one, 1), (zero, 0)]
+    assert [r["id"] for r in await store.public_ideas(sort="new")] == [zero, one, two]
+    assert [r["id"] for r in await store.public_ideas(status="planned")] == [one, zero]
+    assert [r["id"] for r in await store.public_ideas(sort="new", status="planned")] == [zero, one]
+    assert await store.public_ideas(status="pending") == []  # un filtro nunca muestra una idea no pública
+    assert await store.public_ideas(status="rejected") == []
+    with pytest.raises(ValueError):
+        await store.public_ideas(sort="votes")
+
+async def test_top_ideas_break_ties_with_the_newest_first(store):
+    old = await _idea(store, title="Old", status="under_review")
+    new = await _idea(store, title="New", status="under_review")
+    await store._execute("UPDATE feedback_idea SET approved_at = %s WHERE id = %s",
+                         (datetime(2026, 12, 1, tzinfo=timezone.utc), old))
+    assert [r["id"] for r in await store.public_ideas()] == [new, old]
+
+async def test_update_idea_and_status_validation(store):
+    i = await _idea(store)
+    assert await store.update_idea(i, title="Fixed title", body="") is True
+    row = await store.idea(i)
+    assert (row["title"], row["body"]) == ("Fixed title", "")
+    assert await store.update_idea(999999, title="x", body="") is False
+    with pytest.raises(ValueError):
+        await store.set_idea_status(i, "approved")
+    with pytest.raises(ValueError):
+        await _idea(store, status="approved")
+
+async def test_delete_idea_removes_votes(store):
+    i = await _idea(store, status="shipped")
+    keep = await _idea(store, title="Keep", status="shipped")
+    await store.toggle_vote(i, "h")
+    await store.toggle_vote(keep, "h")
+    assert await store.delete_idea(i) is True
+    assert await store.idea(i) is None
+    assert await store._fetchall("SELECT idea_id FROM feedback_vote") == [{"idea_id": keep}]
+    assert await store.delete_idea(i) is False
+
+async def test_concurrent_toggle_same_voter_never_double_counts(store):
+    i = await _idea(store, status="under_review")
+    for _ in range(5):
+        results = await asyncio.gather(store.toggle_vote(i, "h"), store.toggle_vote(i, "h"))
+        assert all(r is not None for r in results)
+        assert (await store.idea(i))["votes"] in {0, 1}

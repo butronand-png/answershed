@@ -77,3 +77,25 @@ CREATE TABLE IF NOT EXISTS waitlist (
     consent_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     ip_hash      TEXT
 );
+
+-- Tablero de feedback (/feedback). Una idea nueva queda `pending` hasta que el admin la aprueba; los votos se cuentan
+-- con COUNT sobre feedback_vote, sin un contador aparte. voter_hash nunca es el token en claro del navegador.
+CREATE TABLE IF NOT EXISTS feedback_idea (
+    id           BIGSERIAL PRIMARY KEY,
+    title        TEXT NOT NULL,
+    body         TEXT NOT NULL DEFAULT '',
+    email        TEXT,                -- NULL en las ideas del equipo
+    status       TEXT NOT NULL DEFAULT 'pending'
+                 CHECK (status IN ('pending','under_review','planned','in_progress','shipped','rejected')),
+    from_team    BOOLEAN NOT NULL DEFAULT false,
+    consent_text TEXT,                -- el texto que aceptó, como en la lista de espera
+    ip_hash      TEXT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    approved_at  TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS feedback_vote (
+    idea_id    BIGINT NOT NULL REFERENCES feedback_idea(id) ON DELETE CASCADE,
+    voter_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (idea_id, voter_hash)
+);
