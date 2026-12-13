@@ -19,7 +19,7 @@
     {% block header_cta %}{% endblock %}
   </div>
 </header>
-<main class="wrap">
+<main class="{% block main_class %}wrap{% endblock %}">
 {% block content %}{% endblock %}
 </main>
 <footer class="site-footer">

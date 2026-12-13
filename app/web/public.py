@@ -1,4 +1,4 @@
-"""El sitio público: landing, metodología, privacidad, términos y la lista de espera (`POST /waitlist`).
+"""El sitio público: landing, comparación, metodología, privacidad, términos y la lista de espera (`POST /waitlist`).
 
 Sin cuentas ni sesión: el formulario no lleva token CSRF (R54), y lo protegen un campo trampa, un límite de
 intentos por IP y la comprobación de la cabecera `Origin`. De la IP solo se guarda `sha256(SECRET_KEY + ip)`; no es
@@ -56,6 +56,12 @@ def _page(request: Request, name: str, **extra: Any) -> Response:
 @public_router.get("/")
 async def landing(request: Request) -> Response:
     return _page(request, "landing.html", email="", company="", error=None)
+
+
+@public_router.get("/compare")
+async def compare(request: Request) -> Response:
+    """La comparación con las herramientas de visibilidad en IA. Todo el contenido está en la plantilla (sin JS)."""
+    return _page(request, "compare.html")
 
 
 @public_router.get("/methodology")

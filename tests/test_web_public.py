@@ -47,7 +47,7 @@ LANDING_TEXTS = (
     "We don't sell placements or content. We measure.",
     CONSENT,
 )
-PAGES = ("/", "/methodology", "/privacy", "/terms")
+PAGES = ("/", "/methodology", "/privacy", "/terms", "/compare")
 PUBLIC_NAV = [("How it works", "/#how"), ("Compare", "/compare"), ("Why Answershed", "/why-answershed"),
               ("CRM study", "/study"), ("Methodology", "/methodology"), ("Feedback", "/feedback")]
 LEGAL_COMMENT = "<!-- revisar con abogado -->"
@@ -57,6 +57,8 @@ OTHER_IP = "198.51.100.9"
 NOT_AFFILIATED = "Not affiliated with or endorsed by Anthropic."
 LIMIT_MESSAGE = "Too many sign-ups from your network right now. Please try again later."
 ORIGIN_MESSAGE = "Please use the sign-up form on this site."
+# El encuadre prohibido (spec §2): ninguna página pública promete que la IA va a recomendar al cliente.
+FORBIDDEN_FRAMING = re.compile(r"make (the )?ai recommend", re.I)
 
 
 def _app(store=None, **kw):
@@ -94,6 +96,7 @@ async def test_public_pages_are_clean_and_titled(path):
     assert r.headers["content-type"].startswith("text/html")
     low = r.text.lower()
     assert not [w for w in FORBIDDEN if w in low]
+    assert not FORBIDDEN_FRAMING.search(r.text)
     assert "<title>" in low and "Acme" in r.text.split("</title>")[0]
     assert re.search(r'<a class="site-name" href="/"><img class="site-logo" [^>]*>Acme</a>', r.text)
     assert 'href="/methodology"' in r.text and 'href="/privacy"' in r.text and 'href="/terms"' in r.text
@@ -695,6 +698,80 @@ async def test_public_nav_and_cta_on_every_public_page(store):
         nav = [(label, href) for href, label in links if (label, href) in PUBLIC_NAV]
         assert nav == PUBLIC_NAV, path  # los seis, en este orden
         assert re.search(r'<a [^>]*href="/#waitlist"[^>]*>Reserve an experiment</a>', header), path
+
+
+def _text(page: str) -> str:
+    """El texto visible de un fragmento de HTML: sin etiquetas, con las entidades resueltas y los espacios juntados."""
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+
+
+def _main(page: str) -> str:
+    return page.split("<main")[1].split("</main>")[0]
+
+
+async def test_compare_page():
+    async with _client(_app()) as c:
+        r = await c.get("/compare")
+    assert r.status_code == 200
+    title = r.text.split("<title>")[1].split("</title>")[0]
+    assert "Acme" in title and "Compare" in title
+    assert re.search(r'<meta name="description" content="[^"]+">', r.text)
+    text = _text(_main(r.text))
+    for phrase in ("What each tool does, feature by feature", "What a year costs", "Side by side",
+                   "When to use them, when to use us",
+                   "Competitor details from their public pages, December 2026."):
+        assert phrase in text, phrase
+    legend = _text(r.text.split('class="cmp-legend"')[1].split("</div>")[0])
+    for mark in ("✓", "◐", "✕", "–"):
+        assert mark in legend, mark
+    # la fila de capacidad (spec §8): "Daily tracking", no "Continuous daily monitoring"
+    assert "Daily tracking" in text and "Continuous daily monitoring" not in text
+    # las 11 herramientas de la matriz: nosotros y 10 competidores
+    matrix = r.text.split('class="cmp-matrix')[1].split("</table>")[0]
+    assert len(re.findall(r'<th scope="col"', matrix)) == 12  # la columna de la capacidad más 11 herramientas
+    # nuestra fila de la comparación lado a lado lleva los precios de la portada (spec §3)
+    ours = re.search(r'<tr class="cmp-us">(.*?)</tr>', r.text, re.S)
+    assert ours and "$190" in ours.group(1) and "$490" in ours.group(1)
+    assert "$499" not in text and "$1,490" not in text
+    # "Not sure which tool you need?" lleva a /why-answershed desde el contenido, no solo desde la navegación
+    assert "Not sure which tool you need?" in text
+    assert 'href="/why-answershed"' in _main(r.text)
+    assert "<script" not in _main(r.text)  # se dibuja en el servidor: la gráfica de costos es HTML y CSS
+
+
+class _Ancestors(HTMLParser):
+    """Para cada <table>, las clases de los elementos que la contienen."""
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__()
+        self.stack: list[tuple[str, str]] = []
+        self.tables: list[list[str]] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self.tables.append([cls for _, cls in self.stack])
+        if tag not in self.VOID:
+            self.stack.append((tag, dict(attrs).get("class") or ""))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+
+
+async def test_compare_tables_scroll_on_mobile():
+    async with _client(_app()) as c:
+        page = (await c.get("/compare")).text
+        css = (await c.get("/static/style.css")).text
+    parser = _Ancestors()
+    parser.feed(page)
+    assert len(parser.tables) >= 2  # la matriz y la comparación lado a lado
+    for classes in parser.tables:
+        assert any("table-scroll" in cls.split() for cls in classes), classes
+    assert re.search(r"\.table-scroll\s*{[^}]*overflow-x:\s*auto", css)
 
 
 class _Refs(HTMLParser):

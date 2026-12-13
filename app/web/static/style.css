@@ -315,6 +315,116 @@ ul.plain li + li { margin-top: 6px; }
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 code { font-family: var(--mono); font-size: .875em; overflow-wrap: anywhere; }
 
+/* Títulos de sección de las páginas de venta (/compare y las que sigan). */
+body.public .section > h2 {
+  font-size: clamp(1.875rem, 3.4vw, 2.875rem); line-height: 1.05; letter-spacing: -.02em;
+  margin: 0 0 14px; max-width: 860px;
+}
+.section-lead { font-size: 1.0625rem; line-height: 1.55; color: var(--body-ink); max-width: 680px; margin: 0; }
+
+/* /compare (maqueta compare-v3): matriz, gráfica de costos, tabla lado a lado y "cuándo usar cada uno". */
+.cmp-hero { padding: clamp(16px, 5vw, 56px) 0 0; }
+.cmp-hero h1 { margin-bottom: 22px; }
+.section.cmp-first { padding-top: clamp(40px, 5vw, 48px); }
+.cmp-table { margin-top: 28px; }
+.cmp-table table { font-size: .875rem; }
+.cmp-table th, .cmp-table td { padding: 12px 14px; }
+.cmp-table thead th { white-space: nowrap; }
+.cmp-table tbody th { font-weight: 600; min-width: 0; }
+.cmp-table small, .cell-note {
+  display: block; margin-top: 2px;
+  font-family: var(--mono); font-size: .6875rem; font-weight: 400; line-height: 1.35; color: var(--muted);
+}
+/* Filas de grupo: el texto se queda a la vista al desplazar la tabla en un teléfono. */
+.cmp-table tr.cmp-group td {
+  padding: 7px 14px; background: #f6f7fb;
+  font-family: var(--mono); font-size: .6875rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted);
+}
+.cmp-group span { position: sticky; left: 14px; display: inline-block; }
+/* La primera columna queda fija al desplazar: el nombre de la capacidad o de la herramienta no se pierde. */
+.cmp-table thead th:first-child, .cmp-table tbody th:first-child {
+  position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: inset -1px 0 0 var(--line);
+}
+.cmp-table thead th:first-child { background: #fafbff; }
+
+.cmp-matrix { min-width: 1080px; }
+.cmp-matrix th, .cmp-matrix td { text-align: center; padding: 11px 8px; }
+.cmp-matrix th:first-child, .cmp-matrix td:first-child { padding-left: 14px; }
+.cmp-matrix tbody th:first-child, .cmp-matrix thead th:first-child { text-align: left; width: 250px; min-width: 236px; font-weight: 500; }
+.cmp-matrix thead th { font-size: .875rem; line-height: 1.15; vertical-align: bottom; }
+.cmp-matrix tr.cmp-group td { text-align: left; }
+.cmp-matrix .cmp-us-col { background: var(--tint); color: var(--blue); }
+.cmp-matrix thead th.cmp-us-col { color: var(--blue); background: var(--tint); }
+.mk { display: inline-block; line-height: 1; }
+.mk-y { color: var(--blue); font-weight: 700; font-size: 1.0625rem; }
+.mk-p { color: #6874a8; font-size: 1rem; }
+.mk-n { color: #8f95a3; font-size: 1rem; }  /* ✕ y – con 3:1 contra el blanco: se distinguen sin gritar */
+.mk-q { color: #8f95a3; }
+.cmp-num { font-family: var(--disp); font-weight: 600; white-space: nowrap; color: var(--ink); }
+.cmp-us-col .cmp-num { color: var(--blue); }
+.cmp-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px;
+  font-size: .8125rem; color: var(--muted);
+}
+.cmp-legend .mk { width: 1.1em; text-align: center; }
+.cmp-dated { margin: 10px 0 0; font-size: .8125rem; color: var(--muted); }
+.cmp-why-link { margin: 18px 0 0; font-family: var(--disp); font-weight: 600; font-size: 1.0625rem; }
+.cmp-why-link a { white-space: nowrap; }
+.cmp-scroll-hint { display: none; margin: 20px 0 -16px; font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+
+.cmp-side { min-width: 1000px; }
+.cmp-side tbody th:first-child { white-space: nowrap; }
+.cmp-side tr.cmp-us > * { background: var(--tint); }
+.cmp-side tr.cmp-us > th:first-child { color: var(--blue); background: var(--tint); }
+.method-tag {
+  display: inline-block; padding: 2px 7px; border: 1px solid #c9cedb; border-radius: 3px; white-space: nowrap;
+  font-family: var(--mono); font-size: .6875rem; color: #4b5060;
+}
+.method-tag-test { border-color: var(--blue); color: var(--blue); }
+.cmp-price { display: block; font-family: var(--disp); font-weight: 700; font-size: 1.0625rem; white-space: nowrap; }
+.cmp-year { font-family: var(--disp); font-weight: 600; white-space: nowrap; }
+.cmp-note { margin: 12px 0 0; max-width: 940px; font-size: .8125rem; color: var(--muted); }
+
+/* Gráfica de un año de costos: barras de HTML y CSS, en escala con el plan más caro de la lista. */
+.cost-chart {
+  list-style: none; margin: 28px 0 0; padding: 22px 24px 16px;
+  background: #fff; border: 2px solid var(--ink); border-radius: var(--radius);
+}
+.cost-row {
+  display: grid; grid-template-columns: 240px 1fr 110px; align-items: center; gap: 14px;
+  min-height: 34px; font-size: .875rem;
+}
+.cost-track { position: relative; height: 14px; background: #f0f2f8; border-radius: 2px; }
+.cost-track i { position: absolute; inset: 0 auto 0 0; background: #a9b3d9; border-radius: 2px; }
+.cost-us .cost-track i { background: var(--blue); }
+.cost-us .cost-name { color: var(--blue); font-weight: 600; }
+.cost-value { text-align: right; font-family: var(--disp); font-weight: 600; white-space: nowrap; }
+
+.cmp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+.cmp-two h3 { font-size: 1.375rem; letter-spacing: -.01em; margin: 0 0 10px; }
+.cmp-two ul { margin: 0; padding-left: 18px; }
+.cmp-two li { margin: 6px 0; }
+/* En las páginas anchas el pie se alinea con el contenido. */
+body.public:has(main.wrap-wide) .site-footer .wrap { max-width: 1180px; padding: 0 32px; }
+.cmp-actions { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-top: 36px; }
+
+@media (max-width: 1179px) {
+  .cmp-scroll-hint { display: block; }
+}
+@media (max-width: 720px) {
+  body.public:has(main.wrap-wide) .site-footer .wrap { padding: 0 16px; }
+  .cmp-two { grid-template-columns: 1fr; }
+  .cmp-matrix { min-width: 880px; }
+  .cmp-matrix tbody th:first-child, .cmp-matrix thead th:first-child { width: 172px; min-width: 172px; }
+  .cmp-table th, .cmp-table td { padding: 10px 10px; }
+  .cmp-side { min-width: 860px; }
+  .cmp-side tbody th:first-child { white-space: normal; min-width: 128px; }
+  .cost-chart { padding: 16px 16px 12px; }
+  .cost-row { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 6px 0; }
+  .cost-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
 /* Pie: tinta oscura, como en las maquetas. */
 .site-footer { background: var(--ink); color: #9aa0ae; padding: 24px 0 20px; margin-top: 48px; font-size: .875rem; }
 body.public .site-footer { margin-top: 96px; }

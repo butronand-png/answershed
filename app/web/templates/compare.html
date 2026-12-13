@@ -1,0 +1,181 @@
+{% extends "public.html" %}
+{#- La comparación con las herramientas de visibilidad en IA (maqueta compare-v3, spec §5.4). Todo se dibuja aquí, sin
+    JS: la matriz, la gráfica de costos (barras de HTML y CSS), la tabla lado a lado y "cuándo usar cada uno".
+    Los datos de los competidores salen de sus páginas públicas, vistas en diciembre de 2026; nuestra fila lleva los
+    precios de la portada (spec §3). Las tablas van dentro de `.table-scroll` para desplazarse en un teléfono. -#}
+{% block title %}{{ product_name }} vs AI visibility tools · Compare{% endblock %}
+{% block meta %}<meta name="description" content="How {{ product_name }} compares with AI visibility and monitoring tools: what each one does, what a year costs, and when to use which.">{% endblock %}
+{% block main_class %}wrap wrap-wide{% endblock %}
+
+{#- Una celda de la matriz. `spec` es "y", "n", "p" o "q" (el símbolo de la leyenda) o "#<valor>" (una cifra), con una
+    nota opcional tras "|": "p|Full only", "#11|Enterprise". -#}
+{% macro cell(spec, us=false) -%}
+{%- set kind, _, note = spec.partition("|") -%}
+<td{% if us %} class="cmp-us-col"{% endif %}>
+  {%- if kind == "y" %}<span class="mk mk-y" role="img" aria-label="Offered">✓</span>
+  {%- elif kind == "n" %}<span class="mk mk-n" role="img" aria-label="Not offered on public pages">✕</span>
+  {%- elif kind == "p" %}<span class="mk mk-p" role="img" aria-label="Partial or top plan only">◐</span>
+  {%- elif kind == "q" %}<span class="mk mk-q" role="img" aria-label="Not shown publicly">–</span>
+  {%- else %}<span class="cmp-num">{{ kind[1:] }}</span>{% endif %}
+  {%- if note %}<small>{{ note }}</small>{% endif -%}
+</td>
+{%- endmacro %}
+
+{% set tools = ["Profound", "Peec AI", "Otterly", "Semrush", "Ahrefs", "AthenaHQ", "Scrunch", "Evertune", "Avante",
+                "SearchPilot"] %}
+{% set matrix = [
+  ("What we do that they don't", [
+    ("Blocks third-party sources in live AI search and measures the change", "the causal test",
+     ["y", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n"]),
+    ("Placebo controls to measure noise", "", ["y", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n"]),
+    ("A 95% interval on the effect of each source", "", ["y", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n"]),
+    ("Randomized controlled test of any kind", "",
+     ["y", "n", "n", "n", "n", "n", "n", "n", "n", "n", "y|on your own pages"]),
+    ("Uncertainty shown on rates", "",
+     ["y", "q", "q", "q", "q", "q", "q", "q", "y|significance", "p|Full only", "q"]),
+    ("Pay once per decision, no subscription", "", ["y", "n", "n", "n", "n", "n", "n", "n", "n", "y", "n"]),
+  ]),
+  ("What they do that we don't", [
+    ("Daily tracking", "", ["n", "y", "y", "y", "y", "y", "y", "y", "y", "p|quoted apart", "n"]),
+    ("AI engines covered", "",
+     ["#1|Claude", "#11|Enterprise", "#3 of 10|26 on Ent.", "#11", "#2", "#6", "#11|Starter", "#8|Core", "#5–11",
+      "#up to 6", "q"]),
+    ("Hundreds of prompts tracked", "", ["n", "y", "y", "y", "y", "y", "y", "y", "y", "p", "q"]),
+    ("Share of voice against competitors", "", ["n", "y", "y", "q", "q", "y", "q", "q", "q", "y", "q"]),
+    ("Content recommendations or optimization", "", ["n", "q", "q", "q", "q", "q", "y", "y", "q", "q", "q"]),
+    ("Prompt volume estimates", "", ["n", "y", "q", "q", "q", "p|est. impressions", "q", "q", "q", "q", "q"]),
+    ("Free plan or free trial", "", ["n", "n", "n", "y", "n", "p|free checker", "y", "y|7 days", "n", "n", "n"]),
+  ]),
+  ("Price", [
+    ("Entry price", "",
+     ["#$190|one-time", "#Custom", "#$95/mo", "#€29/mo", "#$99/mo", "#$199/mo", "#Free|$295/mo w/ Claude",
+      "#$250/mo", "#$60/mo", "#$500|one-time", "#$37.5K/yr"]),
+  ]),
+] %}
+{#- Un año al precio de entrada de cada herramienta (el plan más barato que no es gratis, por 12). El de Otterly se
+    pasa de euros a dólares (€348 ≈ $377). Profound solo vende contratos a la medida y no sale. -#}
+{% set costs = [
+  (product_name ~ " Experiment (one-time)", 490, true), (product_name ~ " Pilot (one-time)", 190, true),
+  ("Otterly.AI (€29/mo, ≈ in USD)", 377, false), ("Evertune ($60/mo)", 720, false),
+  ("Peec AI ($95/mo)", 1140, false), ("Semrush AI Toolkit ($99/mo)", 1188, false),
+  ("Ahrefs Brand Radar ($199/mo)", 2388, false), ("Scrunch ($250/mo)", 3000, false),
+  ("AthenaHQ Starter ($295/mo)", 3540, false),
+] %}
+{% set cost_max = 3540 %}
+
+{% block content %}
+<header class="hero cmp-hero">
+  <h1>Most tools <em>watch</em> AI answers. We test what <em>changes</em> them.</h1>
+  <p class="lead">Monitoring tools are good at tracking mentions across many engines over time. When you have to decide where PR and review budget goes, you need to know which source causes the recommendation. Here is how the options compare, and what each one costs in a year.</p>
+</header>
+
+<section class="section cmp-first" aria-labelledby="matrix-title">
+  <h2 id="matrix-title">What each tool does, <em>feature by feature</em></h2>
+  <p class="section-lead">Monitoring tools win on coverage: more engines, more prompts, every day. We win on cause: we remove a source and measure what happens to your recommendation.</p>
+  <p class="cmp-scroll-hint" aria-hidden="true">Swipe sideways to see all 11 tools →</p>
+  <div class="table-scroll cmp-table">
+    <table class="cmp-matrix">
+      <thead>
+        <tr><th scope="col">Feature</th><th scope="col" class="cmp-us-col">{{ product_name }}</th>
+          {%- for tool in tools %}<th scope="col">{{ tool }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {%- for group, rows in matrix %}
+        <tr class="cmp-group"><td colspan="{{ tools|length + 2 }}"><span>{{ group }}</span></td></tr>
+        {%- for label, note, cells in rows %}
+        <tr><th scope="row">{{ label }}{% if note %}<small>{{ note }}</small>{% endif %}</th>
+          {%- for spec in cells %}{{ cell(spec, us=loop.first) }}{% endfor %}</tr>
+        {%- endfor %}
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="cmp-legend">
+    <span><span class="mk mk-y" aria-hidden="true">✓</span> Offered</span>
+    <span><span class="mk mk-p" aria-hidden="true">◐</span> Partial or top plan only</span>
+    <span><span class="mk mk-n" aria-hidden="true">✕</span> Not offered on public pages</span>
+    <span><span class="mk mk-q" aria-hidden="true">–</span> Not shown publicly, may exist in the product</span>
+  </div>
+  <p class="cmp-dated">Competitor details from their public pages, December 2026.</p>
+  <p class="cmp-why-link">Not sure which tool you need? <a href="/why-answershed">See when to use each one&nbsp;→</a></p>
+</section>
+
+<section class="section" aria-labelledby="costs-title">
+  <h2 id="costs-title">What a year costs</h2>
+  <p class="section-lead">Entry plan of each tool, times twelve. One experiment from us is a single payment for a single decision.</p>
+  <ul class="cost-chart">
+    {%- for name, value, ours in costs %}
+    <li class="cost-row{% if ours %} cost-us{% endif %}">
+      <span class="cost-name">{{ name }}</span>
+      <span class="cost-track" aria-hidden="true"><i style="width: {{ (value / cost_max * 100)|round(1) }}%"></i></span>
+      <span class="cost-value">${{ "{:,}".format(value) }}{% if not ours %}/yr{% endif %}</span>
+    </li>
+    {%- endfor %}
+  </ul>
+  <p class="cmp-note">Monthly price × 12 at each tool's cheapest public plan that is not free. Typical plans cost more (see the table below). Profound sells only custom enterprise contracts, so it isn't shown.</p>
+</section>
+
+<section class="section" aria-labelledby="side-title">
+  <h2 id="side-title">Side by side, <em>as of December 2026</em></h2>
+  <div class="table-scroll cmp-table">
+    <table class="cmp-side">
+      <thead>
+        <tr><th scope="col">Tool</th><th scope="col">Method</th><th scope="col">Uncertainty shown</th>
+          <th scope="col">Entry price</th><th scope="col">Typical plan</th><th scope="col">One year at entry</th></tr>
+      </thead>
+      <tbody>
+        <tr class="cmp-us">
+          <th scope="row">{{ product_name }}<span class="cell-note">source testing · today: Claude</span></th>
+          <td><span class="method-tag method-tag-test">Randomized experiment</span><br>Blocks third-party sources, with placebo controls</td>
+          <td>95% interval on each source's effect</td>
+          <td><span class="cmp-price">$190</span><span class="cell-note">Pilot · up to 3 sources</span></td>
+          <td><span class="cmp-price">$490</span><span class="cell-note">Experiment · up to 10 sources</span></td>
+          <td class="cmp-year">One-time</td>
+        </tr>
+        <tr class="cmp-group"><td colspan="6"><span>Monitoring subscriptions</span></td></tr>
+        <tr><th scope="row">Peec AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$95/mo</span></td><td>$245–495/mo</td><td class="cmp-year">$1,140</td></tr>
+        <tr><th scope="row">Otterly.AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">€29/mo</span></td><td>€189–489/mo</td><td class="cmp-year">€348</td></tr>
+        <tr><th scope="row">Semrush<span class="cell-note">AI Visibility Toolkit</span></th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$99/mo</span><span class="cell-note">25 prompts</span></td><td>$139–549/mo (Semrush One)</td><td class="cmp-year">$1,188</td></tr>
+        <tr><th scope="row">Ahrefs<span class="cell-note">Brand Radar</span></th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$199/mo</span><span class="cell-note">add-on</span></td><td>$199–699/mo</td><td class="cmp-year">$2,388</td></tr>
+        <tr><th scope="row">Scrunch</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$250/mo</span></td><td>Enterprise, custom</td><td class="cmp-year">$3,000</td></tr>
+        <tr><th scope="row">AthenaHQ</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">Free</span><span class="cell-note">5 engines, no Claude</span></td><td>$295/mo</td><td class="cmp-year">$3,540<span class="cell-note">at Starter</span></td></tr>
+        <tr><th scope="row">Evertune</th><td><span class="method-tag">Monitoring</span><br>100 samples per prompt</td><td>Significance on rates</td><td><span class="cmp-price">$60/mo</span></td><td>$800/mo, billed annually</td><td class="cmp-year">$720</td></tr>
+        <tr><th scope="row">Profound</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">Custom</span></td><td>Enterprise only</td><td class="cmp-year">—</td></tr>
+        <tr class="cmp-group"><td colspan="6"><span>One-off audits and tests</span></td></tr>
+        <tr><th scope="row">Citant</th><td><span class="method-tag">Audit</span></td><td>Not shown publicly</td><td><span class="cmp-price">$440</span></td><td>Pilot $7,875 · retainer from $5,000/mo</td><td class="cmp-year">One-time</td></tr>
+        <tr><th scope="row">Avante Visibility</th><td><span class="method-tag">Audit</span><br>repeated runs</td><td>Confidence range on Full only</td><td><span class="cmp-price">$500</span></td><td>$1,500 · $5,000</td><td class="cmp-year">One-time</td></tr>
+        <tr><th scope="row">SearchPilot</th><td><span class="method-tag method-tag-test">A/B testing</span><br>on your own pages, not third-party sources</td><td>Controlled tests</td><td><span class="cmp-price">$37,500/yr</span></td><td>Annual contract</td><td class="cmp-year">$37,500</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cmp-note">"Not shown publicly" means we didn't find it on their public pages; it may exist inside the product. Prices change often, so check each vendor's page before deciding.</p>
+</section>
+
+<section class="section" aria-labelledby="when-title">
+  <h2 id="when-title">When to use them, when to use us</h2>
+  <div class="cmp-two">
+    <div class="box">
+      <h3>Pick a monitoring tool if you need</h3>
+      <ul>
+        <li>Daily tracking across many AI engines</li>
+        <li>Share of voice against competitors over time</li>
+        <li>Hundreds of prompts, not one buying question</li>
+        <li>The lowest monthly price</li>
+      </ul>
+    </div>
+    <div class="box us">
+      <h3>Pick {{ product_name }} if you need</h3>
+      <ul>
+        <li>To decide where PR, review or partnership budget goes next</li>
+        <li>To know which sources change the answer, beyond which ones get cited</li>
+        <li>A number with its uncertainty you can defend to your CMO</li>
+        <li>One payment per decision. Many teams use both.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cmp-actions">
+    <a class="btn btn-primary" href="/#waitlist">Reserve an experiment</a>
+    <a class="btn" href="/why-answershed">Find the right tool for your question</a>
+  </div>
+</section>
+{% endblock %}
