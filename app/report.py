@@ -192,6 +192,25 @@ def _sources(arms: dict[str, list[dict]], b0_ok: list[dict], target: str, aliase
                                "hi", "diff", "diff_lo", "diff_hi", "p", "q", "label", "leak_rate")} for r in rows]
 
 
+RIVAL_SOURCE_KEYS = ("source", "n", "rate", "lo", "hi", "diff", "diff_lo", "diff_hi", "p", "q", "label")
+
+
+def _rivals(arms: dict[str, list[dict]], b0_ok: list[dict], competitors: list[str], target: str, leader: str | None,
+            aliases: AliasMap) -> list[dict]:
+    """Las mismas corridas de los brazos de fuente, leídas para cada competidor (idea 4 del tablero): cuánto cambia su
+    tasa sin cada fuente. Primero los competidores escritos, en su orden, y después el líder de B0 si no estaba; nunca
+    la marca analizada. La q ajusta la p entre las fuentes de cada competidor, igual que en la tabla de la marca."""
+    names = [aliases.canonical(c.split("|")[0].strip()) for c in competitors]
+    if leader:
+        names.append(leader)
+    rows = []
+    for name in dict.fromkeys(n for n in names if n and n != target):
+        sources = _sources(arms, b0_ok, name, aliases)
+        rows.append({"brand": name, "b0": _rate(*_count(b0_ok, name, aliases)),
+                     "sources": [{k: x[k] for k in RIVAL_SOURCE_KEYS} for x in sources]})
+    return rows
+
+
 def _placebos(arms: dict[str, list[dict]], b0_ok: list[dict], target: str, aliases: AliasMap) -> list[dict]:
     k0, n0 = _count(b0_ok, target, aliases)
     rows = []
@@ -296,6 +315,7 @@ def build_report(exp: dict, runs: list[dict], *, aliases: AliasMap) -> dict:
         "leader_ties": ties,
         "brands": brands,
         "sources": sources,
+        "rivals": _rivals(arms, b0_ok, exp.get("competitors") or [], target, leader, aliases) if mode == "client" else [],
         "placebos": _placebos(arms, b0_ok, target, aliases),
         "dose": _dose(arms, b0_ok, target, leader, aliases),
         "freq_vs_causal": _freq_vs_causal(sources),

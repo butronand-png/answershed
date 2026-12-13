@@ -102,12 +102,26 @@ def report_view(exp: dict, report: dict) -> dict[str, Any]:
         "brands": [_brand_row(b, names, competitors, study) for b in report["brands"]],
         "retrieval": {s["source"]: retrieval_note(s["freq_rank"], s["freq_tied"], s["b0_runs"], report["n_b0"])
                       for s in report["sources"]},
+        "rivals": [_rival_view(r, names) for r in report.get("rivals") or []],  # un reporte viejo no las trae
         "placebo_line": placebo_line(report["placebos"], subject),
         "freq_vs_cause": freq_vs_cause(report["freq_vs_causal"], subject),
         "dose": dose,
         "chart": len(dose["doses"]) > 1,  # con solo B0 no hay curva
         "label_classes": LABEL_CLASSES,
     }
+
+
+RIVAL_MOVES = "Moves their rate"  # "Moves your rate" habla de la marca analizada, no del competidor
+
+
+def _rival_view(rival: dict, names: dict[str, str]) -> dict:
+    """Un competidor en la sección "for your competitors": su nombre a mostrar y, si Claude nunca lo recomendó en B0,
+    la frase que lo dice en vez de una tabla llena de ceros."""
+    name = names.get(rival["brand"], rival["brand"])
+    absent = rival["b0"]["k"] == 0
+    sources = [{**x, "verdict": RIVAL_MOVES if x["label"] == LABEL_MOVES else x["label"]} for x in rival["sources"]]
+    return {"name": name, "absent": absent, "sources": [] if absent else sources,
+            "absent_line": f"Claude did not recommend {name} in the baseline, so there is nothing to remove."}
 
 
 def _client_row(report: dict) -> dict | None:

@@ -464,3 +464,43 @@ def test_runs_csv_leaves_recommended_empty_while_the_study_has_no_brand():
 
 def test_runs_csv_with_no_runs_is_only_the_header():
     assert runs_csv(EXP, []) == ",".join(RUNS_CSV_COLUMNS) + "\r\n"
+
+
+# --- idea 4 del tablero: las mismas corridas, leídas para cada competidor ---
+
+def rival_scenario():
+    """Como `scenario()`, pero HubSpot sale en los brazos de fuente: sin g2.com, en 10 de 30; sin las demás, en 28."""
+    rs = scenario()
+    for x in rs:
+        if x["kind"] == "source" and x["idx"] < (10 if x["target"] == "g2.com" else 28):
+            x["brands"].append({"brand": "hubspot", "label": "recommended", "rank": len(x["brands"]) + 1})
+    return rs
+
+
+def test_rivals_get_the_effect_of_each_source_on_their_own_rate():
+    r = build_report(EXP, rival_scenario(), aliases=AL)
+    assert [x["brand"] for x in r["rivals"]] == ["hubspot"]
+    s = {x["source"]: x for x in r["rivals"][0]["sources"]}
+    assert set(s) == set(EXP["sources"])
+    assert s["g2.com"]["diff"] == pytest.approx(10 / 30 - 38 / 40, abs=1e-4)
+    assert s["g2.com"]["label"] == LABEL_MOVES
+    assert s["reddit.com"]["label"] == LABEL_NONE and s["reddit.com"]["diff"] == pytest.approx(28 / 30 - 38 / 40)
+    assert r["rivals"][0]["sources"][0]["source"] == "g2.com"
+    # La tabla de la marca analizada no cambia: la lectura de los competidores es aparte.
+    assert {x["source"]: x["diff"] for x in r["sources"]} == {
+        x["source"]: x["diff"] for x in build_report(EXP, scenario(), aliases=AL)["sources"]}
+    json.dumps(r, allow_nan=False)
+
+
+def test_rivals_include_the_leader_once_and_never_the_analyzed_brand():
+    exp = {**EXP, "competitors": ["HubSpot|Hub", "Pipedrive"]}
+    r = build_report(exp, rival_scenario(), aliases=AliasMap.for_experiment("monday", [], exp["competitors"]))
+    assert [x["brand"] for x in r["rivals"]] == ["hubspot", "pipedrive"]
+    no_comp = build_report({**EXP, "competitors": []}, rival_scenario(), aliases=AliasMap.for_experiment("monday", [], []))
+    assert [x["brand"] for x in no_comp["rivals"]] == ["hubspot"]  # el líder de B0, aunque no se escribió
+
+
+def test_study_mode_has_no_rivals():
+    exp = {**EXP, "brand": "hubspot", "sources": [], "competitors": []}
+    r = build_report(exp, scenario(), aliases=AliasMap.for_experiment("hubspot", [], []))
+    assert r["rivals"] == []

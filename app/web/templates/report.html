@@ -5,6 +5,8 @@
 {% block head %}{% if report and chart %}
 <script src="/static/vendor/chart.umd.min.js" defer></script>
 <script src="/static/report.js" defer></script>
+{% endif %}{% if report %}
+<script src="/static/print.js" defer></script>
 {% endif %}{% endblock %}
 {% from "_macros.html" import domain %}
 {% block content %}
@@ -16,6 +18,7 @@
 </section>
 {% else %}
 <p class="report-meta">Claude Haiku 5.5 via API · {{ report.n_runs }} runs · {{ report.date }}</p>
+<p><button type="button" id="print-report" class="no-print" hidden>Download PDF</button></p>
 {% if study %}
 <p class="muted">{{ study_note }}</p>
 {% endif %}
@@ -70,6 +73,38 @@
   {% endif %}
   {% if placebo_line %}<p>{{ placebo_line }}</p>{% endif %}
 </section>
+
+{% if rivals %}
+<section class="card">
+  <h2>What each source does for your competitors</h2>
+  <p class="hint">The same runs, read for each competitor: how often Claude recommended them without each source, and the change against the baseline, with 95% intervals. The q value adjusts p across the sources tested for each competitor.</p>
+  {% for r in rivals %}
+  <h3>{{ r.name }}</h3>
+  {% if r.absent %}
+  <p class="muted">{{ r.absent_line }}</p>
+  {% else %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Source</th><th scope="col">Rate without it</th><th scope="col">Effect</th></tr>
+      </thead>
+      <tbody>
+        {% for s in r.sources %}{% set no_data = not s.n or s.rate is none %}
+        <tr>
+          <th scope="row">{{ domain(s.source) }}
+            <span class="verdict verdict-{{ 'none' if no_data else label_classes.get(s.label, 'none') }}">{% if no_data %}no data{% else %}{{ s.verdict }}{% endif %}</span>{% if not no_data and s.q is not none %}
+            <span class="sub">{{ s.q|pvalue("q") }}</span>{% endif %}</th>
+          <td class="num">{% if no_data %}no data{% else %}{{ s.rate|pct }}{% endif %}</td>
+          <td class="num">{% if s.diff is not none %}{{ s.diff|pts }} <span class="ci">{{ s.diff_lo|pts_interval(s.diff_hi) }}</span>{% else %}no data{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
 
 <section class="card">
   <h2>What holds up the leader</h2>

@@ -183,3 +183,12 @@ input[type="email"] {
   padding: 8px 10px; border: 1px solid #b8bfca; border-radius: 6px;
 }
 code { font-size: .9em; overflow-wrap: anywhere; }
+
+/* Impresión ("Download PDF" en el reporte): sin navegación, footer ni botones; las tarjetas no se parten entre páginas. */
+@media print {
+  .site-header, .site-footer, .no-print { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+  a { color: inherit; text-decoration: none; }
+}

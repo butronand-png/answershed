@@ -28,7 +28,7 @@ The arms of one experiment:
 
 With 10 sources that is 590 runs, about 9.4 USD. In study mode it is 440 runs, about 6.9 USD. The estimates use 0.0165 USD per run with search and 0.0006 without, brand extraction included. `/methodology` explains the statistics: Wilson and Newcombe intervals, Fisher's exact test, Benjamini-Hochberg across the sources, and a Cochran-Armitage trend test for the dose curve.
 
-Public pages: `/` (landing and waitlist), `/study`, `/methodology`, `/privacy`, `/terms`, and the report pages at `/r/{token}`. A report whose experiment ran on that server also has a CSV of its runs at `/r/{token}/runs.csv`. Imported study reports don't, because their runs stay on the machine that ran them.
+Public pages: `/` (landing and waitlist), `/study`, `/methodology`, `/privacy`, `/terms`, and the report pages at `/r/{token}`. A report whose experiment ran on that server also has a CSV of its runs at `/r/{token}/runs.csv`. Imported study reports don't, because their runs stay on the machine that ran them. Every finished report has a "Download PDF" button (the browser's print dialog, with a print stylesheet) and, in client mode, a section with the effect of each source on each competitor's rate, read from the same runs.
 
 ## Quick start
 

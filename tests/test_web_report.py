@@ -224,7 +224,7 @@ async def test_a_leader_that_is_not_a_competitor_keeps_its_report_name(store, tm
 async def test_sources_table_and_placebo_line(store, tmp_path):
     _, token = await _done(store)
     page = (await _get(store, tmp_path, f"/r/{token}")).text
-    rows = _rows(page)
+    rows = _rows(page.split("What each source does for your competitors")[0])  # solo la tabla de la marca
     # Tres columnas: la etiqueta va bajo la fuente, junto a su lugar en B0 y con su q debajo (S4: el README promete un
     # q por fuente), para que a 390 px se lean la fuente, la etiqueta y el efecto sin desplazar la tabla.
     assert "Source Rate without it Effect" in rows
@@ -739,3 +739,50 @@ def test_the_series_colors_have_3_to_1_contrast_with_the_page():
         assert tuple(int(color[i:i + 2], 16) for i in (0, 2, 4)) == tuple(int(x) for x in m.group(2, 3, 4)), role
         for bg in backgrounds:
             assert _contrast(color, bg) >= 3.0, (role, color, bg, round(_contrast(color, bg), 2))
+
+
+@pytest.mark.db
+async def test_finished_report_can_be_saved_as_pdf(store, tmp_path):
+    """Idea 8 del tablero: un botón que abre el diálogo de imprimir del navegador ("Guardar como PDF"), con su JS en
+    un archivo propio (sin JS en línea) y una hoja de impresión que esconde la navegación y el botón mismo."""
+    _, token = await _done(store)
+    async with _client(_app(store, tmp_path)) as c:
+        page = (await c.get(f"/r/{token}")).text
+        print_js = await c.get("/static/print.js")
+        css = (await c.get("/static/style.css")).text
+    assert '<button type="button" id="print-report" class="no-print" hidden>Download PDF</button>' in page
+    assert 'src="/static/print.js"' in page and "onclick" not in page
+    assert print_js.status_code == 200 and "window.print()" in print_js.text and "print-report" in print_js.text
+    assert "@media print" in css and ".no-print" in css
+
+
+@pytest.mark.db
+async def test_unfinished_report_has_no_pdf_button(store, tmp_path):
+    eid, token = await _experiment(store, status="running", phase="b0")
+    r = await _get(store, tmp_path, f"/r/{token}")
+    assert "print-report" not in r.text and "print.js" not in r.text
+
+
+@pytest.mark.db
+async def test_report_shows_what_each_source_does_for_competitors(store, tmp_path):
+    """Idea 4 del tablero: debajo de la tabla de la marca, la misma lectura para cada competidor, con su nombre escrito."""
+    from tests.test_report import rival_scenario
+    exp = {**EXP, "competitors": ["HubSpot", "Pipedrive"]}
+    _, token = await _done(store, exp, rival_scenario())
+    page = await _get(store, tmp_path, f"/r/{token}")
+    text = _visible(page.text)
+    assert "What each source does for your competitors" in text
+    section = text[text.index("What each source does for your competitors"):text.index("What holds up the leader")]
+    assert "HubSpot" in section and "g2.com" in section
+    assert "Moves their rate" in section and "Moves your rate" not in section
+    assert "Claude did not recommend Pipedrive in the baseline, so there is nothing to remove." in section
+
+
+@pytest.mark.db
+async def test_saved_report_without_rivals_still_renders(store, tmp_path):
+    aliases = AliasMap.for_experiment(EXP["brand"], [], EXP["competitors"])
+    report = build_report(EXP, scenario(), aliases=aliases)
+    del report["rivals"]  # un reporte guardado antes de la idea 4
+    _, token = await _experiment(store, EXP, report=report)
+    page = await _get(store, tmp_path, f"/r/{token}")
+    assert page.status_code == 200 and "for your competitors" not in page.text
