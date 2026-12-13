@@ -749,3 +749,26 @@ async def test_footer_keeps_the_affiliation_line(path):
     assert NOT_AFFILIATED in footer
     for href, label in (("/privacy", "Privacy"), ("/terms", "Terms"), ("/feedback", "Feedback")):
         assert f'<a href="{href}">{label}</a>' in footer, label
+
+
+async def test_anchor_jumps_clear_the_sticky_header():
+    """Con más de 1000px el encabezado es sticky (~62px); los saltos a `/#waitlist` no deben quedar debajo."""
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+    assert re.search(r"\.site-header\s*{[^}]*position:\s*sticky", css)
+    wide = re.search(r"@media\s*\(min-width:\s*1001px\)\s*{\s*html\s*{([^}]*)}", css)
+    assert wide, "falta el bloque de pantallas anchas con el desplazamiento de las anclas"
+    padding = re.search(r"scroll-padding-top:\s*(\d+)px", wide.group(1))
+    assert padding and int(padding.group(1)) >= 80
+
+
+async def test_font_license_lists_one_clean_copyright_line_per_family():
+    async with _client(_app()) as c:
+        text = (await c.get("/static/fonts/OFL.txt")).text
+    lines = [line for line in text.splitlines() if re.match(r"Copyright \d{4} ", line)]
+    assert lines == [
+        "Copyright 2025 The SUSE Project Authors (https://github.com/SUSE/suse-font)",
+        "Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel)",
+        "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)",
+    ]
+    assert ".ttf" not in text

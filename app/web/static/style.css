@@ -77,6 +77,9 @@ strong { font-weight: 600; }
 /* Encabezado: la píldora flotante de las maquetas (logo, navegación y botón). En pantallas angostas deja de ser
    píldora y la navegación baja a su propia fila, partida en varias líneas, sin menú desplegable. */
 .site-header { position: sticky; top: 0; z-index: 40; padding: 14px 16px 0; pointer-events: none; }
+/* Con el encabezado sticky (~62px), un salto a un ancla (`/#waitlist`, `/#how`) dejaría el título debajo de la
+   píldora: se reserva ese alto y un respiro. Abajo de 1000px el encabezado es estático y no hace falta. */
+@media (min-width: 1001px) { html { scroll-padding-top: 84px; } }
 .site-bar {
   pointer-events: auto;
   display: flex; align-items: center; gap: 6px 22px;

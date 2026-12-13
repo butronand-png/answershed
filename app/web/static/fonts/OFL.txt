@@ -5,9 +5,9 @@ Fonts in this folder (woff2, latin subset, from the @fontsource npm packages v5.
 
 All three are licensed under the SIL Open Font License, Version 1.1:
 
-Copyright 2025 The SUSE Project Authors (https://github.com/SUSE/suse-font) SUSE-Italic[wght].ttf: Copyright 2025 The SUSE Project Authors (https://github.com/SUSE/suse-font)
-Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel) FunnelSans-Italic[wght].ttf: Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel)
-Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git) GeistMono-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+Copyright 2025 The SUSE Project Authors (https://github.com/SUSE/suse-font)
+Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel)
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
 
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
