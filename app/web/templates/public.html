@@ -1,11 +1,17 @@
 {% extends "base.html" %}
+{% block body_class %} class="public"{% endblock %}
 {% block nav %}<nav class="site-nav" aria-label="Main">
-  <a href="/study">CRM study</a>
-  <a href="/methodology">Methodology</a>
-  <a href="/feedback">Feedback</a>
+  {% for label, href in [("How it works", "/#how"), ("Compare", "/compare"), ("Why Answershed", "/why-answershed"),
+                         ("CRM study", "/study"), ("Methodology", "/methodology"), ("Feedback", "/feedback")] -%}
+  <a href="{{ href }}">{{ label }}</a>
+  {% endfor -%}
 </nav>{% endblock %}
-{% block footer %}<nav class="site-nav" aria-label="Legal">
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
-      <a href="/feedback">Feedback</a>
-    </nav>{% endblock %}
+{% block header_cta %}<a class="nav-cta" href="/#waitlist">Reserve an experiment</a>{% endblock %}
+{% block footer %}<div class="footer-row">
+      <span class="footer-brand">{{ product_name }}</span>
+      <nav class="footer-nav" aria-label="Legal">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/feedback">Feedback</a>
+      </nav>
+    </div>{% endblock %}

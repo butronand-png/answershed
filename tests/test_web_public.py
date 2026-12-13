@@ -48,6 +48,8 @@ LANDING_TEXTS = (
     CONSENT,
 )
 PAGES = ("/", "/methodology", "/privacy", "/terms")
+PUBLIC_NAV = [("How it works", "/#how"), ("Compare", "/compare"), ("Why Answershed", "/why-answershed"),
+              ("CRM study", "/study"), ("Methodology", "/methodology"), ("Feedback", "/feedback")]
 LEGAL_COMMENT = "<!-- revisar con abogado -->"
 FILL = "Please accept the privacy notice"
 IP = "192.0.2.10"  # la IP del cliente de pruebas
@@ -675,3 +677,75 @@ async def test_logo_files_are_served_as_svg_without_scripts(name):
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("image/svg+xml")
     assert "<script" not in r.text.lower() and "href=" not in r.text.lower()
+
+
+# --- Sistema visual del rediseño: navegación, pie, fuentes locales y ningún recurso de terceros ---
+
+def _header(page: str) -> str:
+    return page.split('<header class="site-header">')[1].split("</header>")[0]
+
+
+@pytest.mark.db
+async def test_public_nav_and_cta_on_every_public_page(store):
+    async with _client(_app(store=store)) as c:
+        pages = {path: (await c.get(path)).text for path in (*PAGES, "/study", "/feedback")}
+    for path, page in pages.items():
+        header = _header(page)
+        links = re.findall(r'<a href="([^"]+)">([^<]+)</a>', header)
+        nav = [(label, href) for href, label in links if (label, href) in PUBLIC_NAV]
+        assert nav == PUBLIC_NAV, path  # los seis, en este orden
+        assert re.search(r'<a [^>]*href="/#waitlist"[^>]*>Reserve an experiment</a>', header), path
+
+
+class _Refs(HTMLParser):
+    """Los href/src de <link>, <script>, <img> e <iframe> de una página."""
+
+    def __init__(self):
+        super().__init__()
+        self.refs: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("link", "script", "img", "iframe"):
+            self.refs += [value or "" for name, value in attrs if name in ("href", "src")]
+
+
+async def test_public_pages_reference_no_other_origin():
+    async with _client(_app()) as c:
+        pages = [(await c.get(path)).text for path in PAGES]
+        css = (await c.get("/static/style.css")).text
+    for page in pages:
+        parser = _Refs()
+        parser.feed(page)
+        assert parser.refs and not [r for r in parser.refs if r.lower().startswith(("http:", "https:", "//"))]
+    low = css.lower().replace(" ", "")
+    assert "url(http" not in low and "url('http" not in low and 'url("http' not in low
+    assert "url(//" not in low and "url('//" not in low and 'url("//' not in low
+    assert "@import" not in low
+
+
+async def test_fonts_are_served_locally():
+    async with _client(_app()) as c:
+        license_ = await c.get("/static/fonts/OFL.txt")
+        css = (await c.get("/static/style.css")).text
+        faces = re.findall(r"@font-face\s*{([^}]*)}", css)
+        families = {re.search(r"font-family:\s*['\"]?([^;'\"]+)", f).group(1) for f in faces}
+        urls = sorted({u for f in faces for u in re.findall(r"url\(['\"]?(/static/fonts/[^)'\"]+\.woff2)", f)})
+        fonts = [await c.get(u) for u in urls]
+    assert license_.status_code == 200 and "SIL Open Font License" in license_.text
+    assert {"SUSE", "Funnel Sans", "Geist Mono"} <= families
+    assert all(re.search(r"url\(['\"]?/static/fonts/[^)]+\.woff2", f) for f in faces)  # ningún otro origen
+    assert len(urls) >= 7  # SUSE 600/700, Funnel Sans 400/500/600, Geist Mono 400/500
+    assert [r.status_code for r in fonts] == [200] * len(urls)
+    assert all(r.headers["content-type"].startswith("font/woff2") for r in fonts)
+    assert all(r.content[:4] == b"wOF2" for r in fonts)
+    assert not re.search(r"switzer|fontshare|funnel display|offbit", css, re.I)
+
+
+@pytest.mark.parametrize("path", PAGES)
+async def test_footer_keeps_the_affiliation_line(path):
+    async with _client(_app()) as c:
+        r = await c.get(path)
+    footer = r.text.split('<footer class="site-footer">')[1].split("</footer>")[0]
+    assert NOT_AFFILIATED in footer
+    for href, label in (("/privacy", "Privacy"), ("/terms", "Terms"), ("/feedback", "Feedback")):
+        assert f'<a href="{href}">{label}</a>' in footer, label

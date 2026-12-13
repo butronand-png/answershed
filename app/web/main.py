@@ -9,6 +9,7 @@ feedback en `app.web.feedback` y su captcha en `app.web.altcha`) y comparten los
 from __future__ import annotations
 
 import logging
+import mimetypes
 from collections.abc import AsyncIterator, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
@@ -40,6 +41,9 @@ from app.web.study import study_router
 
 WEB_DIR = Path(__file__).parent
 log = logging.getLogger(__name__)
+# Las fuentes del sitio (static/fonts) son woff2. Python 3.12, el de la imagen, no siempre conoce el tipo: sin esto
+# StaticFiles las mandaría como text/plain o application/octet-stream.
+mimetypes.add_type("font/woff2", ".woff2")
 
 STATUS_LABELS = {"queued": "Queued", "running": "Running", "done": "Done", "error": "Error",
                  "paused_budget": "Paused: spending cap"}
