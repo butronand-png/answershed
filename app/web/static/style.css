@@ -190,9 +190,10 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 .board-filter { margin: 0 0 6px; }
 .board-filter a[aria-current="page"] { font-weight: 700; color: var(--ink); text-decoration: none; }
 .idea { display: flex; align-items: flex-start; gap: 16px; }
+.idea-vote { flex: none; margin: 0; }
 .idea-votes {
-  flex: none; min-width: 3.5rem; text-align: center; padding: 6px 8px; border: 1px solid var(--line);
-  border-radius: 6px; font-weight: 600; font-variant-numeric: tabular-nums;
+  min-width: 3.5rem; text-align: center; padding: 6px 8px; border: 1px solid var(--line);
+  border-radius: 6px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--card); color: var(--ink);
 }
 .idea-votes.voted { border-color: var(--accent); color: var(--accent); }
 .idea-main { flex: 1; min-width: 0; }

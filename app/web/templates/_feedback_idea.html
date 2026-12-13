@@ -1,11 +1,20 @@
-{# Una idea del tablero: recibe `idea` y `voted`. El texto sale escapado (autoescape) y nunca como enlace. #}
+{# Una idea del tablero: recibe `idea` y `voted`. El texto sale escapado (autoescape) y nunca como enlace.
+   Con `vote_only` (la respuesta HTMX de un voto) sale solo el botón, que reemplaza al anterior (outerHTML).
+   El campo `voter` va vacío: lo llena static/feedback.js con el token del navegador; sin JavaScript cuenta la red.
+   hx-sync="this:drop" ignora un segundo clic mientras el primero sigue en camino. #}
+{% macro vote_form(idea, voted) -%}
+<form class="idea-vote" method="post" action="/feedback/ideas/{{ idea.id }}/vote" hx-post="/feedback/ideas/{{ idea.id }}/vote" hx-swap="outerHTML" hx-sync="this:drop" data-idea="{{ idea.id }}">
+  <input type="hidden" name="voter" value="">
+  <button type="submit" class="idea-votes{% if voted %} voted{% endif %}" aria-pressed="{{ 'true' if voted else 'false' }}"><span aria-hidden="true">▲</span> <span class="idea-count">{{ idea.votes }}</span><span class="visually-hidden"> {{ 'vote' if idea.votes == 1 else 'votes' }}. Vote for this idea</span></button>
+</form>
+{%- endmacro %}
+{% if vote_only %}{{ vote_form(idea, voted) }}{% else -%}
 <article class="card idea" id="idea-{{ idea.id }}">
-  <div class="idea-votes{% if voted %} voted{% endif %}">
-    <span aria-hidden="true">▲</span> <span class="idea-count">{{ idea.votes }}</span><span class="visually-hidden"> {{ 'vote' if idea.votes == 1 else 'votes' }}</span>
-  </div>
+  {{ vote_form(idea, voted) }}
   <div class="idea-main">
     <h3 class="idea-title">{{ idea.title }}</h3>
     <p class="idea-meta"><span class="status idea-status-{{ idea.status }}">{{ idea_status_labels[idea.status] }}</span>{% if idea.from_team %} <span class="idea-team">From the team</span>{% endif %}</p>
     {% if idea.body %}<p class="idea-body">{{ idea.body }}</p>{% endif %}
   </div>
 </article>
+{%- endif %}

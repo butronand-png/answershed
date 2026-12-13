@@ -2,7 +2,9 @@
 {% block title %}Feedback · {{ product_name }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/vendor/altcha.css">
 <script src="/static/vendor/altcha.min.js" defer></script>
-<script src="/static/altcha-setup.js" defer></script>{% endblock %}
+<script src="/static/altcha-setup.js" defer></script>
+<script src="/static/vendor/htmx.min.js" defer></script>
+<script src="/static/feedback.js" defer></script>{% endblock %}
 {% block content %}
 {% macro board_url(s, st) %}/feedback?sort={{ s }}{% if st %}&amp;status={{ st }}{% endif %}{% endmacro %}
 <section class="hero">

@@ -6,6 +6,7 @@ Como las demás pruebas de la web: httpx con ASGITransport (sin lifespan), el St
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import html
 from contextlib import asynccontextmanager
@@ -351,3 +352,201 @@ async def test_unknown_sort_or_status_falls_back(store):
     assert r.status_code == rejected.status_code == 200
     assert "Visible idea" in r.text and "Hidden pending idea" not in r.text
     assert "Visible idea" in rejected.text and "Hidden pending idea" not in rejected.text
+
+
+# --- Votar ---
+
+TOKEN_A = "0f8fad5b-d9cb-469f-a165-70867728950e"
+TOKEN_B = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+STATIC = Path(__file__).resolve().parent.parent / "app/web/static"
+HX = {"HX-Request": "true"}
+
+
+def _voter_hash(value: str) -> str:
+    return hashlib.sha256((SECRET + value + ":vote").encode()).hexdigest()
+
+
+async def _votes(store, iid: int) -> int:
+    return (await store.idea(iid))["votes"]
+
+
+async def _vote(c, iid, voter: str | None = None, headers: dict | None = None) -> httpx.Response:
+    return await c.post(f"/feedback/ideas/{iid}/vote", data={} if voter is None else {"voter": voter},
+                        headers=headers or {})
+
+
+@pytest.mark.db
+async def test_vote_toggles_per_token(store):
+    iid = await _public(store)
+    async with _client(_app(store)) as c:
+        assert (await _vote(c, iid, TOKEN_A)).status_code == 303
+        assert await _votes(store, iid) == 1
+        assert (await _vote(c, iid, TOKEN_A)).status_code == 303
+        assert await _votes(store, iid) == 0  # el segundo clic quita el voto
+        await _vote(c, iid, TOKEN_A)
+        await _vote(c, iid, TOKEN_B)  # otro navegador detrás de la misma red
+    assert await _votes(store, iid) == 2
+    # Se guarda el hash del token, nunca el token en claro.
+    rows = await store._fetchall("SELECT voter_hash FROM feedback_vote WHERE idea_id = %s ORDER BY voter_hash", (iid,))
+    assert sorted(r["voter_hash"] for r in rows) == sorted([_voter_hash(TOKEN_A), _voter_hash(TOKEN_B)])
+    assert not [r for r in rows if TOKEN_A in r["voter_hash"] or TOKEN_B in r["voter_hash"]]
+
+
+@pytest.mark.db
+async def test_vote_without_token_counts_per_network(store):
+    iid = await _public(store)
+    app = _app(store)
+    async with _client(app) as c:
+        await _vote(c, iid)
+        await _vote(c, iid, "")  # un campo vacío (la página sin JavaScript) también cuenta por red
+    assert await _votes(store, iid) == 0
+    async with _client(app) as c:
+        await _vote(c, iid)
+    async with _client(app, ip=OTHER_IP) as other:
+        await _vote(other, iid)
+    assert await _votes(store, iid) == 2
+    rows = await store._fetchall("SELECT voter_hash FROM feedback_vote WHERE idea_id = %s", (iid,))
+    assert sorted(r["voter_hash"] for r in rows) == sorted([_voter_hash(IP), _voter_hash(OTHER_IP)])
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("voter", ["abc", TOKEN_A.upper(), TOKEN_A + "\n", " " + TOKEN_A, TOKEN_A.replace("-", "")])
+async def test_bad_token_is_400(store, voter):
+    iid = await _public(store)
+    async with _client(_app(store)) as c:
+        r = await _vote(c, iid, voter)
+        mine = await c.post("/feedback/my-votes", data={"voter": voter})
+    assert r.status_code == 400 and "Error 400" in r.text
+    assert mine.status_code == 400
+    assert await _votes(store, iid) == 0
+
+
+@pytest.mark.db
+async def test_vote_missing_or_pending_or_non_numeric_is_404_not_500(store):
+    pending = await store.add_idea(title="Pending idea", body="", email="p@example.com", consent_text=CONSENT,
+                                   ip_hash="h")
+    rejected = await _public(store, title="Rejected idea", status="rejected")
+    async with _client(_app(store)) as c:
+        missing = await _vote(c, 999999, TOKEN_A)
+        hidden = await _vote(c, pending, TOKEN_A)
+        gone = await _vote(c, rejected, TOKEN_A, headers=HX)
+        huge = await _vote(c, 10 ** 20, TOKEN_A)  # más grande que un BIGINT: no llega a Postgres
+        zero = await _vote(c, 0, TOKEN_A)
+        word = await _vote(c, "x", TOKEN_A)
+    for r in (missing, hidden, gone, huge, zero):
+        assert r.status_code == 404 and "Error 404" in r.text
+    assert word.status_code in (400, 404, 422) and "Error" in word.text
+    assert await store._fetchall("SELECT * FROM feedback_vote") == []
+
+
+@pytest.mark.db
+async def test_vote_cross_origin_403_and_rate_limit_429(store):
+    iid = await _public(store)
+    app = _app(store)
+    async with _client(app) as c:
+        evil = await _vote(c, iid, TOKEN_A, headers={"Origin": "https://evil.example"})
+        sibling = await _vote(c, iid, TOKEN_A, headers={"Sec-Fetch-Site": "same-site"})
+        mine = await c.post("/feedback/my-votes", data={"voter": TOKEN_A}, headers={"Origin": "https://evil.example"})
+    assert evil.status_code == sibling.status_code == mine.status_code == 403
+    assert "evil.example" not in evil.text and await _votes(store, iid) == 0
+    # 300 votos por hora por red: los 298 primeros se cuentan directo en el contador, sin pasar por HTTP.
+    ip_hash = hashlib.sha256((SECRET + IP).encode()).hexdigest()
+    for _ in range(298):
+        assert await app.state.hits.hit(f"feedback-vote:{ip_hash}", 300, 3600)
+    async with _client(app) as c:
+        assert (await _vote(c, iid, "abc")).status_code == 400  # el voto 299, malo, también cuenta
+        assert (await _vote(c, iid, TOKEN_A)).status_code == 303  # el 300
+        r = await _vote(c, iid, TOKEN_B)  # el 301
+    assert r.status_code == 429 and r.headers["Retry-After"] == "3600" and "set-cookie" not in r.headers
+    assert await _votes(store, iid) == 1
+    async with _client(app, ip=OTHER_IP) as other:
+        assert (await _vote(other, iid, TOKEN_B)).status_code == 303
+    assert await _votes(store, iid) == 2
+
+
+@pytest.mark.db
+async def test_vote_htmx_returns_partial_and_plain_redirects(store):
+    iid = await _public(store)
+    async with _client(_app(store)) as c:
+        on = await _vote(c, iid, TOKEN_A, headers=HX)
+        off = await _vote(c, iid, TOKEN_A, headers=HX)
+        plain = await _vote(c, iid, TOKEN_A)
+    assert on.status_code == off.status_code == 200
+    for r in (on, off):
+        assert "<html" not in r.text and "<article" not in r.text  # solo el botón, no la página
+        assert f'hx-post="/feedback/ideas/{iid}/vote"' in r.text and 'hx-swap="outerHTML"' in r.text
+        assert '<input type="hidden" name="voter"' in r.text
+        assert TOKEN_A not in r.text  # el token no vuelve en el HTML
+    assert 'aria-pressed="true"' in on.text and " voted" in on.text and '<span class="idea-count">1</span>' in on.text
+    assert 'aria-pressed="false"' in off.text and " voted" not in off.text
+    assert '<span class="idea-count">0</span>' in off.text
+    assert plain.status_code == 303 and plain.headers["location"] == "/feedback"
+    assert await _votes(store, iid) == 1
+
+
+@pytest.mark.db
+async def test_feedback_page_has_vote_forms_htmx_and_the_voter_script(store):
+    iid = await _public(store, title="Votable idea")
+    async with _client(_app(store)) as c:
+        r = await c.get("/feedback")
+    card = _article(r.text, "Votable idea")
+    form = card[card.index("<form"):card.index("</form>")]
+    assert f'method="post" action="/feedback/ideas/{iid}/vote"' in form
+    assert f'hx-post="/feedback/ideas/{iid}/vote"' in form and 'hx-swap="outerHTML"' in form
+    assert '<input type="hidden" name="voter" value="">' in form
+    assert 'aria-pressed="false"' in form and f'data-idea="{iid}"' in form
+    head = r.text.split("</head>")[0]
+    assert '<script src="/static/vendor/htmx.min.js" defer></script>' in head
+    assert '<script src="/static/feedback.js" defer></script>' in head
+
+
+@pytest.mark.db
+async def test_my_votes_lists_only_this_token(store):
+    first, second = await _public(store, title="First"), await _public(store, title="Second")
+    async with _client(_app(store)) as c:
+        await _vote(c, second, TOKEN_A)
+        await _vote(c, first, TOKEN_A)
+        await _vote(c, second, TOKEN_B)
+        await _vote(c, first)  # sin token: cuenta por red, no es de A ni de B
+        a = await c.post("/feedback/my-votes", data={"voter": TOKEN_A})
+        b = await c.post("/feedback/my-votes", data={"voter": TOKEN_B})
+        nobody = await c.post("/feedback/my-votes", data={"voter": "11111111-2222-4333-8444-555555555555"})
+        missing = await c.post("/feedback/my-votes", data={})
+        by_get = await c.get(f"/feedback/my-votes?voter={TOKEN_A}")
+    assert a.status_code == 200 and a.headers["content-type"].startswith("application/json")
+    assert a.json() == {"ids": sorted([first, second])}
+    assert b.json() == {"ids": [second]}
+    assert nobody.json() == {"ids": []}
+    assert missing.status_code == 400
+    assert by_get.status_code in (404, 405)  # el token nunca va en la URL
+
+
+@pytest.mark.db
+async def test_double_submit_same_token_never_500(store):
+    iid = await _public(store)
+    async with _client(_app(store)) as c:
+        pair = await asyncio.gather(_vote(c, iid, TOKEN_A, headers=HX), _vote(c, iid, TOKEN_A, headers=HX))
+    assert all(r.status_code < 500 for r in pair)
+    assert await _votes(store, iid) in {0, 1}
+
+
+@pytest.mark.db
+async def test_vote_and_my_votes_set_no_cookie(store):
+    iid = await _public(store)
+    async with _client(_app(store)) as c:
+        responses = [await _vote(c, iid, TOKEN_A), await _vote(c, iid, TOKEN_A, headers=HX), await _vote(c, iid),
+                     await _vote(c, 999999, TOKEN_A), await _vote(c, iid, "abc"),
+                     await c.post("/feedback/my-votes", data={"voter": TOKEN_A})]
+        assert c.cookies == {}
+    assert all("set-cookie" not in r.headers for r in responses)
+
+
+async def test_feedback_js_uses_local_storage_not_cookies():
+    async with _client(_app()) as c:
+        r = await c.get("/static/feedback.js")
+    assert r.status_code == 200
+    for needle in ("localStorage", "randomUUID", "answershed-voter", "/feedback/my-votes", 'name="voter"',
+                   "aria-pressed", "htmx:load"):
+        assert needle in r.text, needle
+    assert "document.cookie" not in r.text
+    assert (STATIC / "feedback.js").read_text() == r.text

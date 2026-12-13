@@ -1,23 +1,28 @@
-"""El tablero de feedback público: `GET /feedback` (las ideas aprobadas) y `POST /feedback/ideas` (proponer una).
+"""El tablero de feedback público: `GET /feedback` (las ideas aprobadas), `POST /feedback/ideas` (proponer una) y
+`POST /feedback/ideas/{id}/vote` (votar, un interruptor).
 
 Sin cuentas ni sesión, como la lista de espera: el formulario no lleva token CSRF y lo protegen la comprobación del
 origen, un límite de envíos por red, el campo trampa y el captcha ALTCHA autoalojado (`app.web.altcha`). Una idea
 nueva entra `pending` y no se ve hasta que el admin la aprueba. El texto de una idea se muestra siempre como texto
 plano (el autoescape de Jinja, nunca `|safe`) y una URL nunca se vuelve enlace. El correo de quien propone nunca
 sale en una página pública. Ninguna respuesta pone cookies.
+
+Un voto por navegador: `static/feedback.js` guarda un UUID aleatorio en `localStorage` (no es una cookie) y lo manda
+en el campo `voter` de cada voto; aquí solo se guarda su hash. Sin JavaScript no hay token y el voto cuenta por red.
 """
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Mapping
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Form, Request
-from fastapi.responses import Response
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
 
 from app.store import PUBLIC_IDEA_STATUSES
 from app.web.altcha import verify_altcha
-from app.web.common import hits_of, render, settings_of, store_of
+from app.web.common import hits_of, render, see_other, settings_of, store_of
 from app.web.public import EMAIL, EMAIL_MAX, EMAIL_MESSAGE, _has_control_chars, _printable, _same_origin
 from app.web.security import client_ip
 
@@ -41,10 +46,31 @@ TITLE_MESSAGE = f"Title must be {TITLE_MIN} to {TITLE_MAX} characters."
 TITLE_CHARS_MESSAGE = "Please enter a valid title."
 BODY_MESSAGE = f"Description must be at most {BODY_MAX:,} characters."
 BODY_CHARS_MESSAGE = "Please enter a valid description."
+# Votos por red y ventana: un salón entero detrás de una red vota varias ideas cada quien. Todo POST de voto cuenta.
+VOTE_LIMIT = 300
+VOTE_WINDOW_S = 3600
+VOTE_LIMIT_MESSAGE = "Too many votes from your network right now. Please try again later."
+# El token de votante: el UUID de `crypto.randomUUID()`, que siempre sale en minúsculas. Con fullmatch (no `$`, que
+# deja pasar un salto de línea al final).
+VOTER = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+BIGINT_MAX = 2**63 - 1  # un id más grande no cabe en la columna: se responde 404 sin preguntarle a Postgres
 
 
 def _ip_hash(request: Request) -> str:
     return hashlib.sha256((settings_of(request).secret_key + client_ip(request)).encode()).hexdigest()
+
+
+def _voter_hash(request: Request, voter: str) -> str:
+    """El votante: el hash del token del navegador o, sin token, el de la red. El sufijo `:vote` lo separa del hash de
+    red de los límites, así que uno no se puede cruzar con el otro."""
+    return hashlib.sha256((settings_of(request).secret_key + (voter or client_ip(request)) + ":vote").encode()
+                          ).hexdigest()
+
+
+def _check_voter(voter: str) -> None:
+    """Un token con otro formato no lo mandó feedback.js: 400 con la página de error de siempre."""
+    if voter and not VOTER.fullmatch(voter):
+        raise HTTPException(400)
 
 
 async def _board(request: Request, *, sort: str = "top", status: str | None = None, error: str | None = None,
@@ -117,3 +143,39 @@ async def submit_idea(request: Request, title: Annotated[str, Form()] = "", body
     await store_of(request).add_idea(title=title, body=body, email=email, consent_text=FEEDBACK_CONSENT_TEXT,
                                      ip_hash=ip_hash)
     return render(request, "feedback_done.html")
+
+
+@feedback_router.post("/feedback/ideas/{idea_id}/vote")
+async def vote(request: Request, idea_id: int, voter: Annotated[str, Form()] = "") -> Response:
+    """Orden fijo: el origen, el límite (todo POST cuenta), el token y la idea. Sin captcha: votar es un clic.
+
+    Con HTMX responde solo el botón, con el conteo y si quedó votado; sin JavaScript, 303 de vuelta a /feedback. Una
+    idea que no existe, pendiente o rechazada es 404; un id que no es número lo rechaza FastAPI (400).
+    """
+    if not _same_origin(request):
+        return render(request, "error.html", {"status_code": 403, "message": ORIGIN_MESSAGE}, status_code=403)
+    if not await hits_of(request).hit(f"feedback-vote:{_ip_hash(request)}", VOTE_LIMIT, VOTE_WINDOW_S):
+        return render(request, "error.html", {"status_code": 429, "message": VOTE_LIMIT_MESSAGE}, status_code=429,
+                      headers={"Retry-After": str(VOTE_WINDOW_S)})
+    _check_voter(voter)
+    if not 1 <= idea_id <= BIGINT_MAX:
+        raise HTTPException(404)
+    result = await store_of(request).toggle_vote(idea_id, _voter_hash(request, voter))
+    if result is None:
+        raise HTTPException(404)
+    voted, votes = result
+    if request.headers.get("hx-request") != "true":
+        return see_other("/feedback")
+    return render(request, "_feedback_idea.html",
+                  {"idea": {"id": idea_id, "votes": votes}, "voted": voted, "vote_only": True})
+
+
+@feedback_router.post("/feedback/my-votes")
+async def my_votes(request: Request, voter: Annotated[str, Form()] = "") -> Response:
+    """Las ideas que votó este navegador, para que feedback.js las marque. Por POST: el token nunca va en la URL."""
+    if not _same_origin(request):
+        return render(request, "error.html", {"status_code": 403, "message": ORIGIN_MESSAGE}, status_code=403)
+    if not voter:
+        raise HTTPException(400)
+    _check_voter(voter)
+    return JSONResponse({"ids": await store_of(request).voted_idea_ids(_voter_hash(request, voter))})
