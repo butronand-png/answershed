@@ -15,6 +15,8 @@
                   ("reddit.com", 1, false), ("placebo site", 0, true)] %}
 {% set half = 8 %}
 {% macro pos(value) %}{{ ((value - axis_min) / axis_span * 100)|round(1) }}{% endmacro %}
+{#- Un límite del intervalo con el mismo signo que el número visible: "−" (U+2212) si es negativo, "+" si es positivo. -#}
+{% macro signed(value) %}{% if value < 0 %}−{{ -value }}{% elif value > 0 %}+{{ value }}{% else %}0{% endif %}{% endmacro %}
 
 {% set questions = [
   ("How often does AI mention us, and is it going up?", "Daily monitoring",
@@ -88,7 +90,7 @@
             <i style="left: {{ pos(0) }}%; width: {{ (drop / axis_span * 100)|round(1) }}%"></i>
             <u style="left: {{ pos(drop - half) }}%; width: {{ (2 * half / axis_span * 100)|round(1) }}%"></u>
           </span>
-          <span class="why-bar-value">{% if drop %}−{{ drop }} {{ "pt" if drop == 1 else "pts" }}{% else %}0 pts{% endif %}<span class="visually-hidden">, 95% interval from {{ drop - half }} to {{ drop + half }}</span></span>
+          <span class="why-bar-value">{% if drop %}−{{ drop }} {{ "pt" if drop == 1 else "pts" }}{% else %}0 pts{% endif %}<span class="visually-hidden">, 95% interval from {{ signed(-(drop + half)) }} to {{ signed(-(drop - half)) }} pts</span></span>
         </li>
         {%- endfor %}
       </ul>
@@ -100,16 +102,17 @@
 <section class="section" id="q" aria-labelledby="q-title">
   <h2 id="q-title">Start with your question</h2>
   <div class="why-q">
-    <table>
-      <thead>
-        <tr><th scope="col">If you're asking…</th><th scope="col">You need</th><th scope="col">Tools that do it</th></tr>
+    {#- Los role explícitos conservan la tabla para un lector de pantalla cuando en un teléfono pasa a display:block. -#}
+    <table role="table">
+      <thead role="rowgroup">
+        <tr role="row"><th scope="col" role="columnheader">If you're asking…</th><th scope="col" role="columnheader">You need</th><th scope="col" role="columnheader">Tools that do it</th></tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {%- for ask, need, tools, ours in questions %}
-        <tr{% if ours %} class="why-q-us"{% endif %}>
-          <th scope="row" class="why-q-ask">“{{ ask }}”</th>
-          <td class="why-q-need" data-label="You need">{{ need }}</td>
-          <td class="why-q-tools" data-label="Tools that do it">{{ tools }}</td>
+        <tr role="row"{% if ours %} class="why-q-us"{% endif %}>
+          <th scope="row" role="rowheader" class="why-q-ask">“{{ ask }}”</th>
+          <td role="cell" class="why-q-need" data-label="You need">{{ need }}</td>
+          <td role="cell" class="why-q-tools" data-label="Tools that do it">{{ tools }}</td>
         </tr>
         {%- endfor %}
       </tbody>
@@ -160,7 +163,6 @@
     </article>
     {%- endfor %}
   </div>
-  <p class="cmp-why-link">See every feature and price side by side. <a href="/compare">Full comparison&nbsp;→</a></p>
 </section>
 
 <section class="section" aria-labelledby="together-title">

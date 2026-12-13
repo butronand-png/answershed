@@ -903,3 +903,41 @@ async def test_why_page_has_one_h3_per_competitor():
     assert section
     h3s = [_text(h) for h in re.findall(r"<h3[^>]*>(.*?)</h3>", section.group(1), re.S)]
     assert h3s == [f"Acme vs {name}" for name in WHY_COMPETITORS]
+
+
+async def test_why_chart_interval_reads_with_the_same_sign_as_the_value():
+    """El texto oculto del intervalo usa el mismo signo que el número visible (−24 pts → de −32 a −16), con U+2212."""
+    async with _client(_app()) as c:
+        main = _main((await c.get("/why-answershed")).text)
+    chart = re.search(r'<figure class="why-chart"(.*?)</figure>', main, re.S).group(1)
+    values = [" ".join(html.unescape(re.sub(r"<[^>]+>", "", m)).split())
+              for m in re.findall(r'<span class="why-bar-value">(.*?)</li>', chart, re.S)]
+    assert values == [
+        "−24 pts, 95% interval from −32 to −16 pts",
+        "−11 pts, 95% interval from −19 to −3 pts",
+        "−3 pts, 95% interval from −11 to +5 pts",
+        "−1 pt, 95% interval from −9 to +7 pts",
+        "0 pts, 95% interval from −8 to +8 pts",
+    ]
+
+
+async def test_why_question_table_keeps_its_roles_when_stacked():
+    """En un teléfono la tabla pasa a display:block; los role explícitos conservan la tabla para un lector de pantalla."""
+    async with _client(_app()) as c:
+        main = _main((await c.get("/why-answershed")).text)
+    table = re.search(r'<div class="why-q">(.*?)</div>', main, re.S).group(1)
+    assert re.search(r'<table role="table"', table)
+    assert len(re.findall(r'<(?:thead|tbody) role="rowgroup"', table)) == 2
+    rows = re.findall(r"<tr\b[^>]*>", table)
+    assert len(rows) == 5 and all('role="row"' in r for r in rows)
+    assert len(re.findall(r'<th scope="col" role="columnheader"', table)) == 3
+    assert len(re.findall(r'<th scope="row" role="rowheader"', table)) == 4
+    assert len(re.findall(r'<td role="cell"', table)) == 8
+
+
+async def test_why_page_adds_no_copy_beyond_copy_why():
+    """El texto de /why-answershed es el de copy-why.md (spec §5.5): sin la línea extra hacia /compare."""
+    async with _client(_app()) as c:
+        main = _main((await c.get("/why-answershed")).text)
+    text = _text(main)
+    assert "See every feature and price side by side" not in text and "Full comparison" not in text
