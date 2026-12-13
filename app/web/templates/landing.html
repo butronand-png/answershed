@@ -1,51 +1,203 @@
 {% extends "public.html" %}
-{% block title %}{{ product_name }} · Which sources move Claude's recommendation{% endblock %}
+{#- La portada (spec §5.3): el copy de copy-portada.md con el aspecto de la maqueta portada-v8. Todo el texto está aquí
+    y se ve sin JS. landing.js (solo en esta página) agrega la decoración: el terreno de fondo, el flujo interactivo
+    del hero con su tarjeta "Illustrative example", el flujo de "How it works", los títulos letra por letra y la
+    pantalla de carga, que solo aparece si la página tarda en cargar. Los canvas van con aria-hidden. -#}
+{% block title %}{{ product_name }} · See which sources move AI recommendations about your brand{% endblock %}
+{% block meta %}<meta name="description" content="Randomized experiments that show which of your sources change whether an AI recommends your brand, with placebo controls and an interval for every source.">{% endblock %}
+{% block head %}<script src="/static/landing.js" defer></script>{% endblock %}
+{% block body_class %} class="public home"{% endblock %}
+{% block main_class %}home-main{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Which sources actually move Claude's recommendation?</h1>
-  <p class="lead">Dashboards show which pages appear in AI answers. We block them one at a time and measure which ones change whether Claude recommends you.</p>
-  <p>For B2B SaaS challengers deciding where to invest PR and review-site budgets.</p>
-  <p><a class="button" href="#waitlist">Join the waitlist</a></p>
+<canvas id="ridge" class="ridge" aria-hidden="true"></canvas>
+
+<section class="home-hero" aria-labelledby="hero-title">
+  <div class="home-hero-head">
+    <p class="label center">Source testing for AI recommendations</p>
+    <h1 id="hero-title" class="dither">See which sources move AI recommendations about your brand.</h1>
+    <p class="hero-sub">Put your budget where the answer comes from.</p>
+    <p class="lead">AI visibility tools tell you who got cited. We block each of your sources across hundreds of runs, add placebo controls, and show which ones change whether the AI recommends you, with an interval you can defend to your CMO.</p>
+    <div class="ctas"><a class="btn btn-primary" href="#waitlist">Reserve an experiment</a><a class="btn" href="/methodology">Read the methodology</a></div>
+  </div>
+  <div class="hero-flow" id="hero-flow"><div class="flowbox"><canvas aria-hidden="true"></canvas></div></div>
 </section>
 
-<section class="card">
-  <h2>What one experiment is</h2>
-  <p>You bring up to 10 sources you invest in or plan to invest in, as domains or pages. We ask Claude your buying question many times with web search, then block each source separately, alongside placebo sources that should change nothing.</p>
-  <p>You get each source's effect on your recommendation rate, with an interval and a label, plus the dose curve of your category's leader: how its rate changes as more of the sources Claude uses most are blocked.</p>
-  <p><a href="/methodology">Read the methodology</a>, including what we can and cannot detect.</p>
+<section class="home-section" id="pains" aria-labelledby="pains-title">
+  <div class="wrap-wide">
+    <p class="label">The problem</p>
+    <h2 id="pains-title" class="dither">Sound familiar?</h2>
+    <div class="pains">
+      <article class="box"><h3>Your AI visibility score moved eight points. Real, or the model being random?</h3>
+        <p>Every result comes with a 95% interval and placebo runs, so you can tell an effect from noise.</p></article>
+      <article class="box"><h3>Does G2 still matter? Did that press placement change anything?</h3>
+        <p>We block each source in a random share of runs and measure how often the AI recommends you without it.</p></article>
+      <article class="box"><h3>The AI keeps naming a competitor.</h3>
+        <p>See which of your sources carry your recommendation share and which carry nothing, so the next dollar goes where it counts.</p></article>
+      <article class="box"><h3>An agency pilot, a green dashboard, and nothing to show your boss.</h3>
+        <p>Test whether a placement moves the answer before you renew the budget.</p></article>
+    </div>
+  </div>
 </section>
 
-<section class="card">
-  <h2>Pricing</h2>
-  <ul class="plain">
-    <li>Founder price: $499 per experiment (list $990)</li>
-    <li>Program: $1,490, with re-measurements at 30, 60 and 90 days</li>
-  </ul>
-  <p class="hint">We aren't taking payments yet. Join the waitlist and we'll contact you.</p>
-  <p><strong>We don't sell placements or content. We measure.</strong></p>
+<section class="home-section" id="how" aria-labelledby="how-title">
+  <div class="wrap-wide">
+    <p class="label">How it works</p>
+    <h2 id="how-title" class="dither">One question. Hundreds of runs. One source <em>missing</em> at a time.</h2>
+    <div class="story">
+      <div class="story-panel" aria-hidden="true">
+        <div class="flowbox" id="story-flow"><canvas aria-hidden="true"></canvas></div>
+        <div class="story-bar"><span id="story-label">Runs 1–440 · baseline</span><span class="story-value" id="story-value">38%</span></div>
+      </div>
+      <ol class="steps">
+        <li class="step" data-step="0"><span class="step-n">01</span><h3>Ask your buying question, many times.</h3>
+          <p>With web search on, the AI reads sites like G2, Reddit and the press, then answers. We record how often it recommends you.</p></li>
+        <li class="step" data-step="1"><span class="step-n">02</span><h3>Block one source at random.</h3>
+          <p>In some runs the AI can't read g2.com. In others we block placebo sites that should change nothing, which tells us what noise looks like.</p></li>
+        <li class="step" data-step="2"><span class="step-n">03</span><h3>Measure the gap.</h3>
+          <p>If you drop from 38% to 14% without g2.com, that 24-point gap, with its interval, is what g2.com is worth to you.</p></li>
+      </ol>
+    </div>
+  </div>
 </section>
 
-<section class="card" id="waitlist">
-  <h2>Join the waitlist</h2>
-  {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
-  <form method="post" action="/waitlist#waitlist">
-    <div class="field">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required value="{{ email }}">
+{#- El reporte de ejemplo, dibujado aquí: la barra va del cero al efecto y la línea es el intervalo, en un eje de
+    −36 a +36 puntos. Una fuente "mueve" la tasa si su intervalo no toca el cero. -#}
+{% set sample = [("g2.com", -24, -33, -15), ("capterra.com", -13, -21, -5), ("reddit.com", 7, 1, 13),
+                 ("forbes.com", 0, -6, 5), ("hubspot.com/blog", -4, -11, 3), ("techradar.com", 1, -5, 6),
+                 ("pcmag.com", -2, -8, 4), ("zapier.com", 0, -5, 5)] %}
+{% macro pos(v) %}{{ (50 + v / 36 * 50)|round(2) }}{% endmacro %}
+{% macro pts(v) %}{% if v == 0 %}±0{% elif v < 0 %}−{{ -v }}{% else %}+{{ v }}{% endif %}{% endmacro %}
+{% macro bar(site, eff, lo, hi, placebo=false) -%}
+{%- set moved = lo > 0 or hi < 0 -%}
+<li class="rep-row{% if placebo %} rep-placebo{% endif %}">
+  <span class="rep-site">{{ site }}</span>
+  <span class="rep-track" aria-hidden="true">
+    <i class="rep-bar{% if not moved %} rep-null{% endif %}" style="left: {{ pos([eff, 0]|min) }}%; width: {{ [((eff|abs) / 36 * 50)|round(2), 0.8]|max }}%"></i>
+    <u style="left: {{ pos(lo) }}%; width: {{ ((hi - lo) / 36 * 50)|round(2) }}%"></u>
+  </span>
+  <span class="rep-val{% if moved %} rep-moved{% endif %}">{{ pts(eff) }} pts<span class="visually-hidden">, 95% interval from {{ pts(lo) }} to {{ pts(hi) }} pts</span></span>
+</li>
+{%- endmacro %}
+<section class="home-section" id="report" aria-labelledby="report-title">
+  <div class="wrap-wide">
+    <p class="label">Sample report</p>
+    <h2 id="report-title" class="dither">A number you can defend.</h2>
+    <p class="section-lead">For every source: how much your recommendation rate changes when it disappears, the 95% interval, and whether it beat the placebos. Plus every run as a CSV.</p>
+    <figure class="rep">
+      <div class="rep-head"><b>“Best CRM for a small agency”</b><span>Model tested: Claude Haiku 5.5 · web search · 440 runs</span></div>
+      <div class="rep-kpis">
+        <div><b>38%</b>your rate with every source available</div>
+        <div><b>3 of 8</b>sources moved it beyond noise</div>
+        <div><b>g2.com</b>largest effect</div>
+      </div>
+      <div class="rep-bars">
+        <div class="rep-axis" aria-hidden="true"><span>Source blocked</span><span class="rep-ticks"><span>−36</span><span>0</span><span>+36 pts</span></span><span>Effect</span></div>
+        <ul>
+          {%- for site, eff, lo, hi in sample %}
+          {{ bar(site, eff, lo, hi) }}
+          {%- endfor %}
+          {{ bar("placebo-01 (control)", 0, -4, 4, true) }}
+        </ul>
+      </div>
+      <figcaption class="rep-foot"><span>Bars: change in your recommendation rate when the source is blocked. Lines: 95% interval.</span><span>Sample data, for illustration.</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="home-section" id="compare" aria-labelledby="compare-title">
+  <div class="wrap-wide">
+    <p class="label">Compare</p>
+    <h2 id="compare-title" class="dither">Most tools <em>watch</em> AI answers. We test what <em>changes</em> them.</h2>
+    <p class="section-lead">Monitoring tools are good at tracking mentions across many engines over time. When you need to decide where PR and review budget goes, you need to know which source causes the recommendation.</p>
+    <div class="home-cmp">
+      <div class="box"><h3>Monitoring tools</h3><p class="box-q">“Where does AI mention us, and who does it cite?”</p>
+        <ul><li>Run prompts every day across many AI engines</li><li>Count mentions, share of voice and cited domains</li><li>Correlational: a cited site may or may not drive the answer</li></ul>
+        <p class="box-ans">You learn: who gets cited.</p></div>
+      <div class="box us"><h3>{{ product_name }}</h3><p class="box-q">“Which sources actually change whether AI recommends us?”</p>
+        <ul><li>Ask one buying question hundreds of times</li><li>Block each source at random, plus placebo sites</li><li>Causal: the gap with and without a source is its effect</li></ul>
+        <p class="box-ans">You learn: what each source is worth.</p></div>
     </div>
-    <div class="field">
-      <label for="company">Company <span class="muted">(optional)</span></label>
-      <input id="company" name="company" type="text" autocomplete="organization" maxlength="120" value="{{ company }}">
+    <div class="table-scroll home-table">
+      <table>
+        <thead><tr><th scope="col">Tool</th><th scope="col">Method</th><th scope="col">Uncertainty shown</th><th scope="col">Entry price</th></tr></thead>
+        <tbody>
+          <tr class="home-us"><th scope="row">{{ product_name }}<span class="cell-note">today tests Claude</span></th><td><span class="method-tag method-tag-test">Randomized experiment</span> blocks third-party sources</td><td>95% interval on each source's effect</td><td><span class="cmp-price">$190</span><span class="cell-note">one-time · Pilot</span></td></tr>
+          <tr><th scope="row">Profound</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">Custom</span><span class="cell-note">enterprise</span></td></tr>
+          <tr><th scope="row">Peec AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$95/mo</span></td></tr>
+          <tr><th scope="row">Otterly.AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">€29/mo</span></td></tr>
+          <tr><th scope="row">Semrush<span class="cell-note">AI Visibility Toolkit</span></th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$99/mo</span></td></tr>
+          <tr><th scope="row">Ahrefs<span class="cell-note">Brand Radar</span></th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$199/mo</span></td></tr>
+          <tr><th scope="row">SearchPilot</th><td><span class="method-tag method-tag-test">A/B testing</span> on your own pages</td><td>Controlled tests</td><td><span class="cmp-price">$37,500/yr</span></td></tr>
+        </tbody>
+      </table>
     </div>
-    <div class="hp" aria-hidden="true">
-      <label for="leave_blank">Leave this field empty</label>
-      <input id="leave_blank" name="leave_blank" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" value="">
+    <p class="home-foot"><span>From each company's public pricing page, December 2026. "Not shown publicly" may still exist inside the product.</span><a href="/compare">Full comparison →</a></p>
+  </div>
+</section>
+
+<section class="home-section" id="pricing" aria-labelledby="pricing-title">
+  <div class="wrap-wide">
+    <p class="label">Pricing</p>
+    <h2 id="pricing-title" class="dither">Pay per decision.</h2>
+    <p class="section-lead">Early-access pricing: we test one engine today and have no published case studies yet. Prices go up with 30 days' notice.</p>
+    <div class="prices">
+      <article class="pcard"><h3>Pilot</h3><p class="pprice">$190</p>
+        <p>One question, up to 3 sources. Credited in full if you upgrade within 30 days.</p>
+        <a class="btn" href="#waitlist">Reserve an experiment</a></article>
+      <article class="pcard pcard-pick"><h3>Experiment</h3><p class="pprice">$490</p>
+        <p>One question, up to 10 sources, placebo controls, an interval for every source, all runs as CSV.</p>
+        <a class="btn btn-primary" href="#waitlist">Reserve an experiment</a><span class="pcard-tag">Recommended</span></article>
+      <article class="pcard"><h3>Experiment + Re-test</h3><p class="pprice">$790</p>
+        <p>A second experiment six months later, after you act, to check whether the change moved the answer.</p>
+        <a class="btn" href="#waitlist">Reserve an experiment</a></article>
     </div>
-    <div class="field">
-      <label class="check"><input type="checkbox" name="consent" value="yes" required> <span>{{ consent_text }}</span></label>
-      <p class="hint">André Butrón (Mexico) will use your email only to contact you about this product. Read the <a href="/privacy">privacy notice</a>.</p>
+    <p class="pguarantee">If a placebo comes out significant, a blocked source leaks into the answers, or runs go missing, we rerun it free or refund you.</p>
+    <p class="promise">We measure. We never promise that an AI will recommend you.</p>
+    <p class="hint">We aren't taking payments yet. Join the waitlist and we'll contact you.</p>
+    <p class="hint">Model tested today: Claude Haiku 5.5 through the API, with web search.</p>
+  </div>
+</section>
+
+<section class="home-section" id="faq" aria-labelledby="faq-title">
+  <div class="wrap-wide">
+    <p class="label">FAQ</p>
+    <h2 id="faq-title" class="dither">Questions before you reserve</h2>
+    <div class="why-faq">
+      <details><summary>Isn't GEO snake oil?</summary><p>A lot of advice in this space is untested. Our method is public: randomized blocking, placebo controls, a fixed sample and intervals. <a href="/methodology">Read the methodology</a> and judge it yourself.</p></details>
+      <details><summary>Which AI do you test?</summary><p>Today, Claude Haiku 5.5 through the API with web search. Answers in consumer apps can differ.</p></details>
+      <details><summary>What if the AI never recommends us?</summary><p>Then there is nothing to remove yet, and an experiment would show zero everywhere. We check your baseline before you pay.</p></details>
+      <details><summary>How many runs is enough?</summary><p>About 440 per experiment, split across sources and placebos, so each source gets enough runs for a useful interval.</p></details>
+      <details><summary>Do you sell placements or content?</summary><p>No. We measure.</p></details>
     </div>
-    <button type="submit">Join the waitlist</button>
-  </form>
+  </div>
+</section>
+
+<section class="join" id="waitlist" aria-labelledby="waitlist-title">
+  <div class="wrap-wide">
+    <h2 id="waitlist-title" class="dither">Know what moves AI answers before you spend.</h2>
+    {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/waitlist#waitlist">
+      <div class="join-fields">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required value="{{ email }}">
+        </div>
+        <div class="field">
+          <label for="company">Company <span class="muted">(optional)</span></label>
+          <input id="company" name="company" type="text" autocomplete="organization" maxlength="120" value="{{ company }}">
+        </div>
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label for="leave_blank">Leave this field empty</label>
+        <input id="leave_blank" name="leave_blank" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" value="">
+      </div>
+      <div class="field">
+        <label class="check"><input type="checkbox" name="consent" value="yes" required> <span>{{ consent_text }}</span></label>
+        <p class="hint">André Butrón (Mexico) will use your email only to contact you about this product. Read the <a href="/privacy">privacy notice</a>.</p>
+      </div>
+      <button type="submit">Reserve an experiment</button>
+    </form>
+    <p class="join-fine">No payment now. We'll email you when we open.</p>
+  </div>
 </section>
 {% endblock %}

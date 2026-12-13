@@ -7,7 +7,7 @@
 <script src="/static/feedback.js" defer></script>{% endblock %}
 {% block content %}
 {% macro board_url(s, st) %}/feedback?sort={{ s }}{% if st %}&amp;status={{ st }}{% endif %}{% endmacro %}
-<section class="hero">
+<section class="hero board-hero">
   <h1>Help shape {{ product_name }}</h1>
   <p class="lead">Tell us what you'd test, or vote on what others asked for.</p>
   <p class="muted">Votes help us decide what to build next. They aren't promises.</p>

@@ -25,6 +25,8 @@ from app.report import LEAK_ALERT, TRUNCATED_ALERT
 from app.web.main import create_app
 from app.web.security import MemoryHits
 from tests.conftest import FORBIDDEN
+from tests.test_study import SAME, _study_report
+from tests.test_study import _experiment as _study_experiment
 from tests.test_web_report import _done
 
 SECRET = "waitlist test secret key, long enough"
@@ -37,14 +39,19 @@ NOTICES = (
     "These are measured effects, not guarantees. A source with no detectable effect may still matter at a larger "
     "sample size.",
 )
+H1 = "See which sources move AI recommendations about your brand."
+SUBTITLE = "Put your budget where the answer comes from."
 LANDING_TEXTS = (
-    "Which sources actually move Claude's recommendation?",
-    "Dashboards show which pages appear in AI answers. We block them one at a time and measure which ones change "
-    "whether Claude recommends you.",
-    "For B2B SaaS challengers deciding where to invest PR and review-site budgets.",
-    "Founder price: $499 per experiment (list $990)",
-    "Program: $1,490",
-    "We don't sell placements or content. We measure.",
+    H1,
+    SUBTITLE,
+    "Source testing for AI recommendations",
+    "Sound familiar?",
+    "A number you can defend.",
+    "Pay per decision.",
+    "We measure. We never promise that an AI will recommend you.",
+    "We aren't taking payments yet. Join the waitlist and we'll contact you.",
+    "Know what moves AI answers before you spend.",
+    "No payment now. We'll email you when we open.",
     CONSENT,
 )
 PAGES = ("/", "/methodology", "/privacy", "/terms", "/compare", "/why-answershed")
@@ -109,11 +116,138 @@ async def test_landing_has_the_fixed_texts_and_the_form():
     for text in LANDING_TEXTS:
         assert text in r.text, text
     assert '<form method="post" action="/waitlist#waitlist"' in r.text  # un 400 o un 429 abre en el formulario
-    assert '<section class="card" id="waitlist">' in r.text
     assert 'name="email"' in r.text and 'name="company"' in r.text
     assert 'type="checkbox"' in r.text and 'name="consent"' in r.text
-    assert "with re-measurements at 30, 60 and 90 days" in r.text
     assert "up to 10 sources" in r.text.lower()
+
+
+# --- La portada del rediseño (Tarea 2 del plan): textos exactos, precios, sin JS y la pantalla de carga ---
+
+STATIC = Path(__file__).resolve().parent.parent / "app/web/static"
+SYMBOL_PATH = re.search(r'<path [^>]*d="([^"]+)"', (STATIC / "brand/answershed-symbol.svg").read_text()).group(1)
+
+
+async def test_landing_title_subtitle_and_description():
+    async with _client(_app()) as c:
+        r = await c.get("/")
+    title = r.text.split("<title>")[1].split("</title>")[0]
+    assert html.unescape(title) == "Acme · See which sources move AI recommendations about your brand"
+    description = re.search(r'<meta name="description" content="([^"]+)">', r.text)
+    assert description and html.unescape(description.group(1)) == (
+        "Randomized experiments that show which of your sources change whether an AI recommends your brand, with "
+        "placebo controls and an interval for every source.")
+    main = _main(r.text)
+    h1s = re.findall(r"<h1[^>]*>(.*?)</h1>", main, re.S)
+    assert [html.unescape(h) for h in h1s] == [H1]  # un solo H1, sin marcas adentro: el texto completo en el HTML
+    assert re.search(rf'<p class="hero-sub">{re.escape(SUBTITLE)}</p>', main)
+    hero = main.split("</section>")[0]
+    assert re.search(r'<a class="btn btn-primary" href="#waitlist">Reserve an experiment</a>', hero)
+    assert re.search(r'<a class="btn" href="/methodology">Read the methodology</a>', hero)
+    assert "see a sample report" not in _text(main).lower()  # todavía no hay un reporte público de muestra
+    assert 'id="how"' in main and 'href="/compare"' in main
+
+
+async def test_landing_has_the_three_plans():
+    async with _client(_app()) as c:
+        r = await c.get("/")
+    pricing = re.search(r'<section [^>]*id="pricing"[^>]*>(.*?)</section>', r.text, re.S)
+    assert pricing
+    plans = [_text(p) for p in re.findall(r'<article class="pcard[^"]*">(.*?)</article>', pricing.group(1), re.S)]
+    assert [p.split(" $")[0] for p in plans] == ["Pilot", "Experiment", "Experiment + Re-test"]
+    for plan, price in zip(plans, ("$190", "$490", "$790")):
+        assert price in plan, (plan, price)
+    text = _text(r.text)
+    for old in ("$499", "$990", "$1,490"):
+        assert old not in text, old
+    assert "Model tested today: Claude Haiku 5.5 through the API, with web search." in text
+
+
+class _Headings(HTMLParser):
+    """Los atributos de cada <h1>/<h2> y de cada <canvas> de una página."""
+
+    def __init__(self):
+        super().__init__()
+        self.headings: list[dict] = []
+        self.canvases: list[dict] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("h1", "h2"):
+            self.headings.append(dict(attrs))
+        elif tag == "canvas":
+            self.canvases.append(dict(attrs))
+
+
+async def test_landing_text_is_visible_without_js():
+    async with _client(_app()) as c:
+        r = await c.get("/")
+    assert f"<h1" in r.text and H1 in r.text
+    parser = _Headings()
+    parser.feed(r.text)
+    assert len(parser.headings) >= 8
+    for attrs in parser.headings:
+        assert "opacity" not in (attrs.get("style") or ""), attrs
+        assert not {"hide", "hidden", "c"} & set((attrs.get("class") or "").split()), attrs
+        assert "hidden" not in attrs and attrs.get("aria-hidden") != "true", attrs
+    assert 'id="loader"' not in r.text and "loader" not in _main(r.text)  # la pantalla de carga la crea el JS
+    assert parser.canvases and all(c.get("aria-hidden") == "true" for c in parser.canvases)
+
+
+async def test_no_old_logo_anywhere():
+    async with _client(_app()) as c:
+        pages = [(await c.get(path)).text for path in PAGES]
+        script = await c.get("/static/landing.js")
+    assert script.status_code == 200
+    js = script.text
+    for text in (*pages, js):
+        assert "lmark" not in text and "<rect" not in text  # ni los cuadritos del logo viejo
+        assert "'rect'" not in text and '"rect"' not in text  # ni armados desde el JS
+    # la pantalla de carga dibuja el símbolo nuevo: los mismos trazos que answershed-symbol.svg
+    assert SYMBOL_PATH in js or "/static/brand/answershed-symbol.svg" in js
+
+
+async def test_landing_js_only_on_home():
+    async with _client(_app()) as c:
+        home = (await c.get("/")).text
+        others = [(await c.get(path)).text for path in PAGES if path != "/"]
+        js = await c.get("/static/landing.js")
+    assert '<script src="/static/landing.js" defer></script>' in home
+    assert all("landing.js" not in page for page in others)
+    assert js.status_code == 200 and "javascript" in js.headers["content-type"]
+
+
+async def test_landing_js_guards():
+    async with _client(_app()) as c:
+        js = (await c.get("/static/landing.js")).text
+    assert "prefers-reduced-motion" in js
+    assert re.search(r"\b200\b", js) and re.search(r"\b2300\b", js)  # umbral y tope de la pantalla de carga
+    assert re.search(r"LOADER_DELAY\s*=\s*200\b", js) and re.search(r"LOADER_MAX\s*=\s*2300\b", js)
+    assert "aria-pressed" in js and "Illustrative example" in js and "aria-live" in js
+    assert "IntersectionObserver" in js and "devicePixelRatio" in js
+    for banned in ("localStorage", "sessionStorage", "document.cookie", "fetch(", "XMLHttpRequest"):
+        assert banned not in js, banned
+    low = js.lower()
+    assert not [w for w in FORBIDDEN if w in low] and not FORBIDDEN_FRAMING.search(js)
+
+
+async def test_waitlist_section_keeps_its_form():
+    async with _client(_app()) as c:
+        r = await c.get("/")
+    section = re.search(r'<section [^>]*id="waitlist"[^>]*>(.*?)</section>', r.text, re.S)
+    assert section
+    body = section.group(1)
+    for needle in ('name="email"', 'name="company"', 'name="consent"', 'name="leave_blank"',
+                   'action="/waitlist#waitlist"', '<button type="submit">Reserve an experiment</button>'):
+        assert needle in body, needle
+    assert body.count("<form") == 1 and "No payment now. We'll email you when we open." in body
+
+
+@pytest.mark.db
+async def test_a_bad_email_shows_the_new_landing_with_the_error_in_the_waitlist(store):
+    async with _client(_app(store)) as c:
+        r = await c.post("/waitlist", data=_form(email="nope"))
+    assert r.status_code == 400 and H1 in r.text
+    section = re.search(r'<section [^>]*id="waitlist"[^>]*>(.*?)</section>', r.text, re.S).group(1)
+    assert "Please enter a valid email address." in section and 'role="alert"' in section
 
 
 async def test_methodology_follows_the_design():
@@ -479,7 +613,7 @@ async def test_waitlist_21st_post_from_one_ip_is_429_and_keeps_what_was_typed(st
             assert r.status_code == 200
         r = await c.post("/waitlist", data=_form(email="u21@example.com", company="<i>Late</i> & Co"))
         assert r.status_code == 429 and r.headers["Retry-After"] == "3600"
-        assert LIMIT_MESSAGE in r.text and "Join the waitlist" in r.text  # la landing, con el formulario
+        assert LIMIT_MESSAGE in r.text and "Reserve an experiment" in r.text  # la landing, con el formulario
         assert 'value="u21@example.com"' in r.text and "&lt;i&gt;Late&lt;/i&gt; &amp; Co" in r.text
         assert "<i>Late</i>" not in r.text and "checked" not in r.text.split('name="consent"')[1].split(">")[0]
         assert len(await _rows(store)) == 20
@@ -704,12 +838,62 @@ async def test_public_nav_and_cta_on_every_public_page(store):
 async def test_no_banned_framing_on_any_public_page(store):
     """Spec §5.7: ninguna página pública (el estudio y el tablero incluidos) trae una palabra de FORBIDDEN ni promete
     que la IA va a recomendar al cliente, en ninguna variante de mayúsculas."""
+    # El estudio con una pregunta publicada, para revisar la plantilla con contenido y no solo su estado vacío.
+    await _study_experiment(store, _study_report(SAME), public=True)
     async with _client(_app(store=store)) as c:
-        pages = {path: (await c.get(path)).text for path in (*PAGES, "/study", "/feedback")}
+        responses = {path: await c.get(path) for path in (*PAGES, "/study", "/feedback")}
+    assert {path: r.status_code for path, r in responses.items()} == {path: 200 for path in responses}
+    pages = {path: r.text for path, r in responses.items()}
+    assert "study-data" in pages["/study"]  # la página del estudio con su contenido, no la de "todavía no hay"
     for path, page in pages.items():
         low = page.lower()
         assert [w for w in FORBIDDEN if w in low] == [], path
         assert not FORBIDDEN_FRAMING.search(page), path
+
+
+def _css_block(css: str, at_rule: str) -> str:
+    """El contenido de los bloques `@media` cuyo encabezado es `at_rule`, juntos."""
+    out = []
+    for m in re.finditer(re.escape(at_rule) + r"\s*{", css):
+        depth, i = 1, m.end()
+        while depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        out.append(css[m.end():i - 1])
+    assert out, at_rule
+    return "\n".join(out)
+
+
+def _rule(css: str, selector: str) -> str:
+    """Las declaraciones de las reglas cuya lista de selectores incluye `selector` exacto."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    found = [body for sels, body in re.findall(r"([^{}]+){([^{}]*)}", css)
+             if selector in [" ".join(s.split()) for s in sels.split(",")]]
+    assert found, selector
+    return " ".join(found)
+
+
+async def test_the_board_button_style_stays_on_the_board():
+    """El botón sólido del tablero no alcanza a otros `.hero`: el segundo botón de la portada sigue blanco."""
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+        home = (await c.get("/")).text
+    assert not re.search(r"\.hero\s+\.button", css)
+    assert "box-shadow" in _rule(css, "body.public .board-hero .button")
+    feedback = (Path(__file__).resolve().parent.parent / "app/web/templates/feedback.html").read_text()
+    assert '<section class="hero board-hero">' in feedback and 'class="button" href="#suggest"' in feedback
+    assert "board-hero" not in home and 'class="button"' not in _main(home)
+
+
+async def test_accent_cards_drop_their_shadow_in_print_and_shrink_it_on_phones():
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+    printed = _css_block(css, "@media print")
+    for selector in ("body.public .card.notices", "body.public .card.headline-card"):
+        assert "box-shadow: none" in _rule(printed, selector), selector
+    phone = _css_block(css, "@media (max-width: 560px)")
+    for selector in ("body.public .card.notices", "body.public .card.headline-card"):
+        assert "box-shadow: 3px 3px 0 var(--blue)" in _rule(phone, selector), selector
 
 
 def test_readme_lists_new_pages():
