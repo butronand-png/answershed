@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     admin_password: str | None = None
     secret_key: str = DEFAULT_SECRET_KEY
     contact_email: str = ""
+    # Firma los retos de ALTCHA del tablero de feedback. Vacía: se deriva de secret_key (app.web.altcha.altcha_key).
+    altcha_hmac_key: str = ""
 
     n_b0: int = 60
     n_sb: int = 20

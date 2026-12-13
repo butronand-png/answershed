@@ -3,8 +3,8 @@
 `create_app` recibe el Store, la cola y el contador de intentos ya hechos (las pruebas los inyectan). Lo que
 no viene inyectado lo abre el lifespan: el Store de Postgres y un pool de arq en Redis, que también lleva el
 contador de intentos por IP. Las rutas viven en un módulo por área (el admin en `app.web.admin`, el reporte del
-cliente en `app.web.report`, el sitio público en `app.web.public` y el estudio en `app.web.study`) y comparten los
-ayudantes de `app.web.common`.
+cliente en `app.web.report`, el sitio público en `app.web.public`, el estudio en `app.web.study` y el captcha del
+tablero de feedback en `app.web.altcha`) y comparten los ayudantes de `app.web.common`.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ from app.queue import ArqQueue, Queue
 from app.report import pct
 from app.store import Store
 from app.web.admin import admin_router, auth_router
+from app.web.altcha import altcha_router
 from app.web.common import render
 from app.web.formatting import pct_interval, pts, pts_interval, pvalue, rho, verdict
 from app.web.public import public_router
@@ -130,4 +131,5 @@ def create_app(settings: Settings | None = None, *, store: Store | None = None, 
     app.include_router(report_router)
     app.include_router(public_router)
     app.include_router(study_router)
+    app.include_router(altcha_router)
     return app
