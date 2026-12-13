@@ -39,7 +39,7 @@
 {% set faq = [
   ("Does G2 affect AI recommendations?", "It depends on your category and the AI. Being cited and changing the answer can differ. The only way to know for your brand is to test it."),
   ("How do I measure whether PR changes AI answers?", "Block the outlets that covered you in a random share of runs and compare how often you're recommended with and without them. That's what an " ~ product_name ~ " experiment does."),
-  ("Is " ~ product_name ~ " a Profound or Peec alternative?", "For daily tracking, no. Use them. For deciding which sources deserve budget, yes, and many teams use both."),
+  ("Is " ~ product_name ~ " a Profound or Peec alternative?", "For daily tracking, no. Use them. For deciding which sources deserve budget, yes, and you can use both."),
   ("Which AI do you test?", "Today, Claude Haiku 5.5 through the API with web search. Results in consumer apps can differ."),
   ("How is this different from a citation report?", "A citation report counts which sites appear in answers. We remove a site and measure whether the answer changes."),
 ] %}
@@ -94,7 +94,7 @@
         </li>
         {%- endfor %}
       </ul>
-      <figcaption>Blue bar: how much less often the AI recommends you without that site. Black line: the 95% interval. If the line crosses zero, the effect could be noise. The placebo should sit at zero; if it doesn't, we rerun.</figcaption>
+      <figcaption>Blue bar: how much less often the AI recommends you without that site. Black line: the 95% interval. If the line crosses zero, the effect could be noise. The placebo's interval should include zero; if a placebo fails our check, we rerun.</figcaption>
     </figure>
   </div>
 </section>
@@ -170,7 +170,7 @@
   <ol class="why-steps">
     <li><h3>Monitor</h3><p>Your tracking tool shows which sites the AI cites when it talks about your category.</p></li>
     <li><h3>Test</h3><p>Pick up to 10 of those sites. We block each one in a random share of runs and measure how your recommendation rate changes.</p></li>
-    <li><h3>Act and re-test</h3><p>Put budget where the effect is real. Six months later, re-test to check the change held.</p></li>
+    <li><h3>Act and re-test</h3><p>Put budget where the effect is real. After you act, re-test within six months to see whether the new source carries weight.</p></li>
   </ol>
 </section>
 
@@ -188,7 +188,7 @@
 
 <section class="section why-close" aria-labelledby="close-title">
   <h2 id="close-title">Test the source before you fund it.</h2>
-  <p class="section-lead">One question, up to 10 sources, an interval for every one. Early-access pricing from $190.</p>
+  <p class="section-lead">One question, an interval for every source. 3 sources for $190, or 10 for $490.</p>
   <div class="why-actions">
     <a class="btn btn-primary" href="/#waitlist">Reserve an experiment</a>
     <a class="btn" href="/methodology">Read the methodology</a>

@@ -217,6 +217,29 @@ async def test_hero_fits_one_screen():
     assert "classList.toggle('hero-stack', room < 260)" in js
 
 
+async def test_pricing_v2_texts():
+    # Revisión de precios del 13 de diciembre: garantía con números, re-test cobrado al correr, términos de cobro y
+    # nada de "many teams use both" (no hay clientes todavía).
+    async with _client(_app()) as c:
+        home = html.unescape((await c.get("/")).text)
+        terms = html.unescape((await c.get("/terms")).text)
+        privacy = html.unescape((await c.get("/privacy")).text)
+        why = html.unescape((await c.get("/why-answershed")).text)
+        compare = html.unescape((await c.get("/compare")).text)
+    assert "Method guarantee. Before we send a report we run three checks." in home
+    assert "p below 0.017" in home and "We guarantee the method, never the result." in home
+    assert "$490 now and $300 when the re-test runs: two experiments for $790 instead of $980." in home
+    assert "Credited in full toward an Experiment if you upgrade within 30 days of your report." in home
+    assert "What if the AI doesn't read G2, or the site I pay for?" in home
+    assert "A null result is a result" not in home
+    assert "Re-test: you pay for it when it runs." in terms and "Your experiment data" in terms
+    assert "Experiment data." in privacy
+    assert "3 sources for $190, or 10 for $490." in why
+    for page in (home, why, compare):
+        assert "many teams use both" not in page.lower()
+    assert "Experiment + Re-test (two payments)" in compare
+
+
 async def test_landing_js_only_on_home():
     async with _client(_app()) as c:
         home = (await c.get("/")).text
@@ -443,7 +466,7 @@ PRIVACY_SENTENCES = (
     "which right you want to exercise. We reply by email within the period the LFPDPPP sets.",
     "If you think we mishandled your data, you can complain to Mexico's data protection authority, the "
     "Secretaría Anticorrupción y Buen Gobierno.",
-    "We will post any change to this notice on this page. Last updated: 12 December 2026.",
+    "We will post any change to this notice on this page. Last updated: 13 December 2026.",
 )
 
 

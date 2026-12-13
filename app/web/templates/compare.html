@@ -55,6 +55,7 @@
 {#- Un año al precio de entrada de cada herramienta (el plan más barato que no es gratis, por 12). El de Otterly se
     pasa de euros a dólares (€348 ≈ $377). Profound solo vende contratos a la medida y no sale. -#}
 {% set costs = [
+  (product_name ~ " Experiment + Re-test (two payments)", 790, true),
   (product_name ~ " Experiment (one-time)", 490, true), (product_name ~ " Pilot (one-time)", 190, true),
   ("Otterly.AI (€29/mo, ≈ in USD)", 377, false), ("Evertune ($60/mo)", 720, false),
   ("Peec AI ($95/mo)", 1140, false), ("Semrush AI Toolkit ($99/mo)", 1188, false),
@@ -169,7 +170,7 @@
         <li>To decide where PR, review or partnership budget goes next</li>
         <li>To know which sources change the answer, beyond which ones get cited</li>
         <li>A number with its uncertainty you can defend to your CMO</li>
-        <li>One payment per decision. Many teams use both.</li>
+        <li>One payment per decision. You can use both.</li>
       </ul>
     </div>
   </div>
