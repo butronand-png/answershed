@@ -33,6 +33,18 @@ def test_prod_requires_contact_email():
         Settings(**prod, contact_email="   ")
     Settings(_env_file=None, contact_email="")  # en desarrollo puede faltar
 
+def test_prod_requires_a_long_altcha_key_when_one_is_set():
+    """ALTCHA_HMAC_KEY vacía se deriva de SECRET_KEY; si se pone, en producción tiene la misma regla de largo: con
+    una llave corta, quien la adivine firma sus propios retos y el captcha deja de servir."""
+    prod = dict(_env_file=None, environment="prod", secret_key="x" * 32, admin_password="pw", contact_email="a@b.mx")
+    Settings(**prod)  # vacía: se deriva
+    Settings(**prod, altcha_hmac_key="k" * 32)
+    for short in ("short", "k" * 31):
+        with pytest.raises(ValidationError, match="altcha_hmac_key must be empty") as err:
+            Settings(**prod, altcha_hmac_key=short)
+        assert short not in str(err.value)  # el error no repite la llave
+    Settings(_env_file=None, altcha_hmac_key="short")  # en desarrollo vale cualquiera
+
 @pytest.mark.parametrize(("values", "message", "watched"), (
     ({"secret_key": "x" * 21 + "TAIL-OF-KEY"}, "admin_password is required in prod", "TAIL-OF-KEY"),
     ({"anthropic_api_key": "sk-fake-TAIL-OF-API-KEY"}, "secret_key must be at least 32 characters", "TAIL-OF-API-KEY"),

@@ -311,6 +311,18 @@ async def test_toggle_vote_adds_then_removes(store):
     assert await store.toggle_vote(i, "h3") == (True, 2)
     assert (await store.idea(i))["votes"] == 2
 
+async def test_voted_idea_ids_lists_only_public_ideas(store):
+    """Una idea votada que el admin luego rechaza o regresa a pendiente ya no sale en /feedback/my-votes."""
+    rejected = await _idea(store, title="Rejected later", status="under_review")
+    pending = await _idea(store, title="Pending again", status="planned")
+    kept = await _idea(store, title="Still public", status="shipped")
+    for i in (rejected, pending, kept):
+        assert (await store.toggle_vote(i, "h1"))[0] is True
+    assert await store.voted_idea_ids("h1") == sorted([rejected, pending, kept])
+    await store.set_idea_status(rejected, "rejected")
+    await store.set_idea_status(pending, "pending")
+    assert await store.voted_idea_ids("h1") == [kept]
+
 async def test_toggle_vote_on_pending_or_missing_idea_is_none(store):
     pending = await _idea(store, title="Pending idea")
     rejected = await _idea(store, title="Rejected idea")

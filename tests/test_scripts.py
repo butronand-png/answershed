@@ -817,3 +817,5 @@ def test_purge_script_covers_feedback():
     (rejected,) = [s for s in statements if s.startswith("DELETE FROM feedback_idea WHERE status = 'rejected'")]
     assert "WHERE (email IS NOT NULL OR ip_hash IS NOT NULL) AND created_at < now() - interval '12 months'" in clear
     assert "created_at < now() - interval '30 days'" in rejected
+    (votes,) = [s for s in statements if s.startswith("UPDATE feedback_vote SET voter_hash = ")]
+    assert "created_at < now() - interval '12 months'" in votes and "NOT LIKE 'expired:%'" in votes

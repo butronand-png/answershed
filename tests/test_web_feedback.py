@@ -115,6 +115,12 @@ async def test_feedback_form_has_the_fields_the_widget_and_the_no_js_message(sto
     # El widget se carga desde el propio sitio, nunca de un CDN.
     assert '<script src="/static/vendor/altcha.min.js" defer></script>' in r.text
     assert "https://" not in r.text.split("</head>")[0]
+    # El build "external" no trae sus workers: altcha-setup.js registra el de PBKDF2. Sin él, el navegador no
+    # resuelve ningún reto. Va en el head y después del widget (los dos con defer corren en orden).
+    head = r.text.split("</head>")[0]
+    setup = '<script src="/static/altcha-setup.js" defer></script>'
+    assert setup in head
+    assert head.index('<script src="/static/vendor/altcha.min.js" defer></script>') < head.index(setup)
 
 
 @pytest.mark.db
@@ -269,6 +275,19 @@ async def test_the_limit_is_per_network(store, altcha):
         assert (await c.post("/feedback/ideas", data=_form())).status_code == 429
     async with _client(app, ip=OTHER_IP) as other:
         assert (await other.post("/feedback/ideas", data=_form())).status_code == 200
+    assert len(await _ideas(store)) == 1
+
+
+@pytest.mark.db
+async def test_a_cross_site_post_does_not_use_up_the_visitors_ideas(store, altcha):
+    """El origen va antes del límite: 20 POST desde otro sitio (todos 403) no gastan los envíos de esa red."""
+    async with _client(_app(store)) as c:
+        for _ in range(20):
+            r = await c.post("/feedback/ideas", data=_form(), headers={"Origin": "https://evil.example"})
+            assert r.status_code == 403
+        ok = await c.post("/feedback/ideas", data=_form())
+    assert ok.status_code == 200 and THANKS in ok.text
+    assert altcha.calls == ["payload"]
     assert len(await _ideas(store)) == 1
 
 
@@ -480,8 +499,62 @@ async def test_vote_htmx_returns_partial_and_plain_redirects(store):
     assert 'aria-pressed="true"' in on.text and " voted" in on.text and '<span class="idea-count">1</span>' in on.text
     assert 'aria-pressed="false"' in off.text and " voted" not in off.text
     assert '<span class="idea-count">0</span>' in off.text
-    assert plain.status_code == 303 and plain.headers["location"] == "/feedback"
+    assert plain.status_code == 303 and plain.headers["location"] == f"/feedback?sort=top#idea-{iid}"
     assert await _votes(store, iid) == 1
+
+
+VIEWS = {
+    # (sort, status) enviados -> lo que vuelve en Location. Un valor desconocido vale lo de omisión, como en GET.
+    "new-planned": (("new", "planned"), "/feedback?sort=new&status=planned"),
+    "top-shipped": (("top", "shipped"), "/feedback?sort=top&status=shipped"),
+    "new-all": (("new", ""), "/feedback?sort=new"),
+    "nothing": ((None, None), "/feedback?sort=top"),
+    "unknown": (("zzz", "pending"), "/feedback?sort=top"),
+    "rejected": (("new", "rejected"), "/feedback?sort=new"),
+    "header-injection": (("top\r\nSet-Cookie: a=b", "planned\r\nSet-Cookie: a=b"), "/feedback?sort=top"),
+    "absolute-url": (("https://evil.example", "//evil.example"), "/feedback?sort=top"),
+}
+
+
+@pytest.mark.db
+@pytest.mark.parametrize(("sent", "location"), VIEWS.values(), ids=VIEWS.keys())
+async def test_vote_without_js_returns_to_the_same_view(store, sent, location):
+    """Sin JavaScript el voto vuelve a la vista de donde salió (orden, filtro y la tarjeta), no a Top · All. La
+    página manda `Referrer-Policy: no-referrer`, así que la vista viaja en el formulario; a Location solo llegan
+    valores comprobados."""
+    iid = await _public(store, status="planned")
+    sort, status = sent
+    data = {"voter": TOKEN_A}
+    if sort is not None:
+        data["sort"] = sort
+    if status is not None:
+        data["status"] = status
+    async with _client(_app(store)) as c:
+        r = await c.post(f"/feedback/ideas/{iid}/vote", data=data)
+    assert r.status_code == 303 and r.headers["location"] == f"{location}#idea-{iid}"
+    assert "set-cookie" not in r.headers
+    assert await _votes(store, iid) == 1
+
+
+@pytest.mark.db
+async def test_vote_forms_carry_the_current_view(store):
+    """Cada formulario de voto lleva el orden y el filtro de la página; la respuesta HTMX también, para el siguiente
+    clic."""
+    iid = await _public(store, title="Planned idea", status="planned")
+    async with _client(_app(store)) as c:
+        filtered = await c.get("/feedback?sort=new&status=planned")
+        plain = await c.get("/feedback")
+        unknown = await c.get("/feedback?sort=zzz&status=pending")
+        partial = await c.post(f"/feedback/ideas/{iid}/vote", data={"voter": TOKEN_A, "sort": "new",
+                                                                    "status": "planned"}, headers=HX)
+    form = _article(filtered.text, "Planned idea")
+    assert '<input type="hidden" name="sort" value="new">' in form
+    assert '<input type="hidden" name="status" value="planned">' in form
+    for page in (plain, unknown):
+        form = _article(page.text, "Planned idea")
+        assert '<input type="hidden" name="sort" value="top">' in form and 'name="status"' not in form
+    assert '<input type="hidden" name="sort" value="new">' in partial.text
+    assert '<input type="hidden" name="status" value="planned">' in partial.text
 
 
 @pytest.mark.db
@@ -522,12 +595,26 @@ async def test_my_votes_lists_only_this_token(store):
 
 
 @pytest.mark.db
-async def test_double_submit_same_token_never_500(store):
+async def test_double_submit_same_token_never_500(store, monkeypatch):
+    """Dos votos con el mismo token a la vez: una barrera hace que los dos entren juntos a `toggle_vote` (un gather
+    solo, por ASGITransport, casi nunca los encima). Nunca un 500 ni dos votos."""
     iid = await _public(store)
-    async with _client(_app(store)) as c:
-        pair = await asyncio.gather(_vote(c, iid, TOKEN_A, headers=HX), _vote(c, iid, TOKEN_A, headers=HX))
-    assert all(r.status_code < 500 for r in pair)
-    assert await _votes(store, iid) in {0, 1}
+    app = _app(store)
+    real = app.state.store.toggle_vote
+    for _ in range(5):
+        barrier = asyncio.Barrier(2)
+
+        async def together(idea_id, voter_hash, barrier=barrier):
+            await barrier.wait()
+            return await real(idea_id, voter_hash)
+
+        monkeypatch.setattr(app.state.store, "toggle_vote", together)
+        async with _client(app) as c:
+            async with asyncio.timeout(10):
+                pair = await asyncio.gather(_vote(c, iid, TOKEN_A, headers=HX), _vote(c, iid, TOKEN_A, headers=HX))
+        assert barrier.n_waiting == 0  # los dos pasaron por la barrera
+        assert all(r.status_code < 500 for r in pair)
+        assert await _votes(store, iid) in {0, 1}
 
 
 @pytest.mark.db

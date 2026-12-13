@@ -326,11 +326,13 @@ def test_purge_runs_psql_and_prints_how_many_rows_it_deleted(run_script):
     assert calls == [arg for statement in statements for arg in (*PSQL, statement)]
     assert statements[0] == "DELETE FROM waitlist WHERE consent_at < now() - interval '12 months'"
     assert [s.split(" WHERE", 1)[0] for s in statements[1:]] == [
-        "UPDATE feedback_idea SET email = NULL, consent_text = NULL, ip_hash = NULL", "DELETE FROM feedback_idea"]
+        "UPDATE feedback_idea SET email = NULL, consent_text = NULL, ip_hash = NULL", "DELETE FROM feedback_idea",
+        "UPDATE feedback_vote SET voter_hash = 'expired:' || gen_random_uuid()"]
     lines = result.stdout.splitlines()
-    assert len(lines) == 3 and all(re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC: ", line) for line in lines)
+    assert len(lines) == 4 and all(re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC: ", line) for line in lines)
     assert "deleted 3 waitlist entries" in lines[0]
     assert "removed the email, consent text and hashed address from 3 feedback ideas" in lines[1] and "deleted 3 rejected feedback ideas" in lines[2]
+    assert "removed the voter hash from 3 feedback votes cast more than 12 months ago" in lines[3]
     assert "FAILED" not in result.stdout + result.stderr
 
 
@@ -376,7 +378,7 @@ async def test_the_feedback_purge_statements_clear_old_emails_and_delete_old_rej
                          status="planned")
     await store.add_idea(title="withdrawn", body="", email=None, consent_text="ok", ip_hash="h", status="planned")
     _, calls = run_script("purge_waitlist.sh", stdout="DELETE 1\n")
-    clear, rejected = [calls[i + 1] for i, arg in enumerate(calls) if arg == "-c"][1:]
+    clear, rejected = [calls[i + 1] for i, arg in enumerate(calls) if arg == "-c"][1:3]
     async with await psycopg.AsyncConnection.connect(store.dsn, autocommit=True) as conn:
         await conn.execute("UPDATE feedback_idea SET created_at = now() - interval '13 months' "
                            "WHERE title IN ('old', 'old-pending', 'team', 'withdrawn')")
@@ -397,6 +399,33 @@ async def test_the_feedback_purge_statements_clear_old_emails_and_delete_old_rej
     assert votes == (0,)
 
 
+@pytest.mark.db
+async def test_the_vote_purge_statement_expires_old_voter_hashes_and_keeps_the_counts(store, run_script):
+    """La sentencia de los votos, tal cual, contra el esquema real: a los 12 meses el hash del votante (de la red, sin
+    JavaScript, o del token) se cambia por un valor al azar, distinto en cada fila; el voto sigue contando. Correrla
+    otra vez no toca los ya vencidos."""
+    one = await store.add_idea(title="one", body="", email=None, consent_text=None, ip_hash=None, from_team=True,
+                               status="planned")
+    two = await store.add_idea(title="two", body="", email=None, consent_text=None, ip_hash=None, from_team=True,
+                               status="planned")
+    for idea, voter in ((one, "old-a"), (one, "old-b"), (one, "recent"), (two, "old-a")):
+        await store.toggle_vote(idea, voter)
+    _, calls = run_script("purge_waitlist.sh", stdout="UPDATE 1\n")
+    (votes,) = [calls[i + 1] for i, arg in enumerate(calls) if arg == "-c"][3:]
+    async with await psycopg.AsyncConnection.connect(store.dsn, autocommit=True) as conn:
+        await conn.execute("UPDATE feedback_vote SET created_at = now() - interval '13 months' "
+                           "WHERE voter_hash LIKE 'old-%'")
+        assert (await conn.execute(votes)).rowcount == 3
+        assert (await conn.execute(votes)).rowcount == 0  # los vencidos no se vuelven a tocar
+        rows = await (await conn.execute("SELECT idea_id, voter_hash FROM feedback_vote ORDER BY idea_id")).fetchall()
+    hashes = [h for _, h in rows]
+    assert [i for i, _ in rows] == [one, one, one, two]
+    assert "recent" in hashes and not [h for h in hashes if h.startswith("old-")]
+    expired = [h for h in hashes if h.startswith("expired:")]
+    assert len(expired) == len(set(expired)) == 3
+    assert (await store.idea(one))["votes"] == 3 and (await store.idea(two))["votes"] == 1
+
+
 # --- pyproject.toml y uv.lock ---
 
 def test_the_package_is_named_after_the_repository_and_uv_lock_matches():
@@ -405,6 +434,17 @@ def test_the_package_is_named_after_the_repository_and_uv_lock_matches():
     assert tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["name"] == "proyecto-final-fdd"
     lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
     assert [p["name"] for p in lock["package"] if p.get("source") == {"virtual": "."}] == ["proyecto-final-fdd"]
+
+
+def test_altcha_has_a_fixed_version_in_pyproject_and_uv_lock():
+    """La spec del tablero (5.4) pide versión fija: app/web/altcha.py usa la API v2 de altcha 2.x, que la 1.x no tiene,
+    así que una instalación sin el lock no debe poder bajar a otra versión."""
+    deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    assert [d for d in deps if re.match(r"altcha\b", d)] == ["altcha==2.5.0"]
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    assert [p["version"] for p in lock["package"] if p["name"] == "altcha"] == ["2.5.0"]
+    (project,) = [p for p in lock["package"] if p.get("source") == {"virtual": "."}]
+    assert {"name": "altcha", "specifier": "==2.5.0"} in project["metadata"]["requires-dist"]
 
 
 # --- .env.example ---
@@ -417,6 +457,17 @@ def test_env_example_names_the_domain_and_holds_no_secrets():
     assert values["DOMAIN"] == ""
     assert values["ANTHROPIC_API_KEY"] == values["ADMIN_PASSWORD"] == values["CONTACT_EMAIL"] == ""
     assert values["SECRET_KEY"] == DEFAULT_SECRET_KEY and values["ENGINE_MODE"] == "replay"
+
+
+def test_env_example_and_readme_explain_the_altcha_key():
+    """ALTCHA_HMAC_KEY va comentada (vacía se deriva de SECRET_KEY) y el README dice cómo generarla y la regla de prod."""
+    lines = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    assert "# ALTCHA_HMAC_KEY=" in lines
+    note = "\n".join(lines[:lines.index("# ALTCHA_HMAC_KEY=")])
+    assert "derived from SECRET_KEY" in note and "openssl rand -hex 32" in note
+    step = _readme().split("4. **The production `.env`:**", 1)[1].split("5. **Start everything:**", 1)[0]
+    assert ("If you set `ALTCHA_HMAC_KEY`, it must also have 32 or more characters: use the output of "
+            "`openssl rand -hex 32`. Left empty, it is derived from `SECRET_KEY`.") in step
 
 
 # --- README.md ---

@@ -47,6 +47,10 @@ class Settings(BaseSettings):
                 raise ValueError("admin_password is required in prod")
             if not self.contact_email.strip():
                 raise ValueError("contact_email is required in prod (the privacy notice names it as the contact)")
+            # Con una llave corta, quien la adivine firma sus propios retos y el captcha deja de servir.
+            if self.altcha_hmac_key and len(self.altcha_hmac_key) < 32:
+                raise ValueError("altcha_hmac_key must be empty (derived from secret_key) or at least 32 characters "
+                                 "in prod")
         return self
 
 

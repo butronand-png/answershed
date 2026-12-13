@@ -317,7 +317,8 @@ PRIVACY_FEEDBACK_PARAGRAPHS = (
     "send the idea, or sooner if you ask; rejected ideas are deleted after 30 days.",
     "Votes. To count one vote per browser, the page stores a random identifier in your browser's local storage. It "
     "is not a cookie, it is not linked to you, we only store a hash of it, and you can clear it from your browser at "
-    "any time. Without JavaScript, the vote is counted once per network, using a hash of your network address.",
+    "any time. Without JavaScript, the vote is counted once per network, using a hash of your network address. "
+    "12 months after a vote, we delete its hash and the vote still counts.",
     "Spam check. Idea submissions use a check that runs on our own server and sets no cookies.",
     "Where your data is stored. Our server is rented from Hetzner in Helsinki, Finland.",
     "Withdrawing consent. If you withdraw consent for an idea, we delete your email and keep the idea without it.",

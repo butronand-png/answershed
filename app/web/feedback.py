@@ -73,6 +73,12 @@ def _check_voter(voter: str) -> None:
         raise HTTPException(400)
 
 
+def _view(sort: str, status: str) -> tuple[str, str | None]:
+    """El orden y el filtro de una vista del tablero, ya comprobados: un valor desconocido (o un estado no público,
+    como `pending`) vale lo de omisión, no es un error. Solo estos valores llegan a una URL."""
+    return (sort if sort in SORTS else "top"), (status if status in PUBLIC_IDEA_STATUSES else None)
+
+
 async def _board(request: Request, *, sort: str = "top", status: str | None = None, error: str | None = None,
                  title: str = "", body: str = "", email: str = "", status_code: int = 200,
                  headers: Mapping[str, str] | None = None) -> Response:
@@ -94,8 +100,8 @@ async def _board(request: Request, *, sort: str = "top", status: str | None = No
 @feedback_router.get("/feedback")
 async def feedback(request: Request, sort: str = "top", status: str = "") -> Response:
     """Un orden o un estado desconocido (o no público, como `pending`) vale lo de omisión: no es un error."""
-    return await _board(request, sort=sort if sort in SORTS else "top",
-                        status=status if status in PUBLIC_IDEA_STATUSES else None)
+    sort, checked = _view(sort, status)
+    return await _board(request, sort=sort, status=checked)
 
 
 def _normalize_body(body: str) -> str:
@@ -155,11 +161,14 @@ async def submit_idea(request: Request, title: Annotated[str, Form()] = "", body
 
 
 @feedback_router.post("/feedback/ideas/{idea_id}/vote")
-async def vote(request: Request, idea_id: int, voter: Annotated[str, Form()] = "") -> Response:
+async def vote(request: Request, idea_id: int, voter: Annotated[str, Form()] = "",
+               sort: Annotated[str, Form()] = "", status: Annotated[str, Form()] = "") -> Response:
     """Orden fijo: el origen, el límite (todo POST cuenta), el token y la idea. Sin captcha: votar es un clic.
 
-    Con HTMX responde solo el botón, con el conteo y si quedó votado; sin JavaScript, 303 de vuelta a /feedback. Una
-    idea que no existe, pendiente o rechazada es 404; un id que no es número lo rechaza FastAPI (400).
+    Con HTMX responde solo el botón, con el conteo y si quedó votado; sin JavaScript, 303 de vuelta a la vista de
+    donde salió el voto (`sort` y `status`, campos ocultos del formulario: la página manda `Referrer-Policy:
+    no-referrer`) y a su tarjeta. Una idea que no existe, pendiente o rechazada es 404; un id que no es número lo
+    rechaza FastAPI (400).
     """
     if not _same_origin(request):
         return render(request, "error.html", {"status_code": 403, "message": ORIGIN_MESSAGE}, status_code=403)
@@ -173,10 +182,11 @@ async def vote(request: Request, idea_id: int, voter: Annotated[str, Form()] = "
     if result is None:
         raise HTTPException(404)
     voted, votes = result
+    sort, status = _view(sort, status)
     if request.headers.get("hx-request") != "true":
-        return see_other("/feedback")
-    return render(request, "_feedback_idea.html",
-                  {"idea": {"id": idea_id, "votes": votes}, "voted": voted, "vote_only": True})
+        return see_other(f"/feedback?sort={sort}" + (f"&status={status}" if status else "") + f"#idea-{idea_id}")
+    return render(request, "_feedback_idea.html", {"idea": {"id": idea_id, "votes": votes}, "voted": voted,
+                                                   "vote_only": True, "sort": sort, "status": status})
 
 
 @feedback_router.post("/feedback/my-votes")

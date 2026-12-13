@@ -138,6 +138,8 @@ async def test_garbage_payloads_fail_without_raising():
                base64.b64encode(b"\xff\xfe not utf-8").decode(), "A" * 100_000]
     for payload in garbage:
         assert await verify_altcha(_request(app), payload) is False, payload[:40]
+    # Los payloads falsos con la sal del bueno no gastaron su reto: solo se marca un reto que se verificó.
+    assert await verify_altcha(_request(app), _b64(valid)) is True
 
 
 async def test_challenge_rate_limit():
@@ -180,3 +182,13 @@ async def test_widget_is_vendored_locally():
     assert widget.text.startswith("/*! ALTCHA widget 3.") and "altcha-widget" in widget.text
     assert "PBKDF2" in worker.text and "MIT License" in license_.text
     assert "https://" not in worker.text  # el worker no carga nada de fuera
+
+
+async def test_the_setup_script_registers_the_servers_algorithm():
+    """El build "external" del widget no trae workers: altcha-setup.js registra el del algoritmo de los retos, servido
+    desde el propio sitio. Si el servidor cambia de algoritmo, esta prueba obliga a cambiar también el script."""
+    async with _client(_app()) as c:
+        r = await c.get("/static/altcha-setup.js")
+    assert r.status_code == 200
+    assert f'"{web_altcha.ALGORITHM}"' in r.text and '"/static/vendor/altcha-pbkdf2.js"' in r.text
+    assert "$altcha.algorithms.set" in r.text and "https://" not in r.text
