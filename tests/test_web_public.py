@@ -700,6 +700,24 @@ async def test_public_nav_and_cta_on_every_public_page(store):
         assert re.search(r'<a [^>]*href="/#waitlist"[^>]*>Reserve an experiment</a>', header), path
 
 
+@pytest.mark.db
+async def test_no_banned_framing_on_any_public_page(store):
+    """Spec §5.7: ninguna página pública (el estudio y el tablero incluidos) trae una palabra de FORBIDDEN ni promete
+    que la IA va a recomendar al cliente, en ninguna variante de mayúsculas."""
+    async with _client(_app(store=store)) as c:
+        pages = {path: (await c.get(path)).text for path in (*PAGES, "/study", "/feedback")}
+    for path, page in pages.items():
+        low = page.lower()
+        assert [w for w in FORBIDDEN if w in low] == [], path
+        assert not FORBIDDEN_FRAMING.search(page), path
+
+
+def test_readme_lists_new_pages():
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    assert "`/compare`" in readme and "`/why-answershed`" in readme
+    assert "app/web/static/fonts/" in readme and "OFL.txt" in readme  # las fuentes locales y su licencia
+
+
 def _text(page: str) -> str:
     """El texto visible de un fragmento de HTML: sin etiquetas, con las entidades resueltas y los espacios juntados."""
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())

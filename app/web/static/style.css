@@ -53,6 +53,9 @@ body {
 /* Las páginas públicas van en blanco con el resplandor azul de las maquetas detrás (degradados, sin desenfoque:
    un filtro blur grande traba el desplazamiento en teléfonos). */
 body.public { background: #fff; }
+/* El pie queda abajo aunque la página sea corta (las de "gracias", el estudio sin datos). */
+body.public { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+body.public > main { flex: 1 0 auto; }
 body.public::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
@@ -561,11 +564,45 @@ body.public .site-footer { margin-top: 96px; }
 .footer-nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .affiliation { margin: 0; font-size: .8125rem; }
 
-/* Tablero de feedback: mínimo, hasta el rediseño. El texto de una idea es de quien la propuso: una palabra o una URL
-   larga se parte en cualquier punto para no desbordar la tarjeta, y los saltos de línea de la descripción se ven. */
-.board-filters { margin: 0 0 16px; }
-.board-filter { margin: 0 0 6px; }
-.board-filter a[aria-current="page"] { font-weight: 700; color: var(--ink); text-decoration: none; }
+/* Páginas de texto (metodología, estudio, privacidad, términos): los textos no cambian (spec §5.6), solo el estilo.
+   Los párrafos se quedan en un largo de línea cómodo aunque la tarjeta sea ancha; las tablas usan todo el ancho. */
+body.public main.wrap .card > :is(p, ul, ol) { max-width: 75ch; }
+/* Privacidad y términos son solo texto: la columna entera se angosta para que la tarjeta no quede medio vacía. */
+body.public main.wrap:has(> .card.prose) { max-width: 840px; }
+body.public:has(main.wrap > .card.prose) .site-footer .wrap { max-width: 840px; }
+body.public .card h2 { font-size: 1.5rem; letter-spacing: -.015em; margin-bottom: 12px; }
+body.public .card .table-wrap { margin-top: 4px; }
+body.public .card.prose h2:not(:first-child) { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+body.public .card.prose strong { color: var(--ink); }
+body.public .card :is(p, li):not([class]) { color: var(--body-ink); }
+body.public .card.headline-card .headline { color: var(--ink); }
+/* "About these measurements": la misma tarjeta, con el acento azul de las maquetas en lugar de la sombra de tinta. */
+body.public .card.notices { box-shadow: 4px 4px 0 var(--blue); }
+body.public .report-meta { font-family: var(--mono); font-size: .8125rem; margin: -12px 0 20px; }
+/* Las páginas de "gracias" y de error: una tarjeta sola, con aire arriba para que no quede pegada al encabezado. */
+body.public main > .card.narrow:only-child { margin-top: clamp(16px, 8vw, 80px); }
+body.public .card.narrow h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); }
+/* Botones de las páginas públicas que no son de la portada (el tablero): el botón de las maquetas. */
+body.public .hero .button, body.public #suggest button[type="submit"] {
+  font-family: var(--disp); font-size: 1.0625rem; line-height: 1.2;
+  padding: 11px 18px 12px; border: 2px solid var(--ink); border-radius: 6px;
+  background: var(--blue); color: #fff; box-shadow: 3px 3px 0 var(--ink);
+  transition: transform .08s, box-shadow .08s;
+}
+body.public .hero .button:hover, body.public #suggest button[type="submit"]:hover {
+  background: var(--blue); border-color: var(--ink); color: #fff; transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink);
+}
+body.public #suggest :is(input[type="text"], input[type="email"], textarea) { border: 2px solid var(--ink); }
+
+/* Tablero de feedback. El texto de una idea es de quien la propuso: una palabra o una URL larga se parte en
+   cualquier punto para no desbordar la tarjeta, y los saltos de línea de la descripción se ven. */
+.board-filters { margin: 8px 0 20px; }
+.board-filter { margin: 0 0 6px; color: #8f95a3; }
+.board-filter a { font-family: var(--disp); font-weight: 600; font-size: .9375rem; color: #4b5060; text-decoration: none; }
+.board-filter a:hover { color: var(--ink); text-decoration: underline; }
+.board-filter a[aria-current="page"] {
+  color: var(--ink); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 2px;
+}
 .idea { display: flex; align-items: flex-start; gap: 16px; }
 .idea-vote { flex: none; margin: 0; }
 .idea-votes {
@@ -582,6 +619,33 @@ body.public .site-footer { margin-top: 96px; }
 .idea-status-planned { background: #dbe4ff; color: #1d2f86; }
 .idea-status-in_progress { background: #fef0c7; color: #7a2e0e; }
 .idea-status-shipped { background: #dcfae6; color: #085d3a; }
+/* En la página pública las ideas van en una sola caja, una por fila, como las listas de las maquetas; el voto es un
+   botón cuadrado con borde de tinta. El admin conserva sus tarjetas. */
+body.public .ideas {
+  margin: 0 0 28px; background: #fff; border: 2px solid var(--ink); border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+body.public .ideas > .card { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 20px 22px; }
+body.public .ideas > .card + .card { border-top: 1px solid var(--line); }
+body.public .idea-title { font-size: 1.1875rem; letter-spacing: -.01em; margin-bottom: 8px; }
+body.public .idea-body { color: var(--body-ink); }
+body.public .idea-meta .status {
+  padding: 3px 8px; border-radius: 3px;
+  font-family: var(--mono); font-size: .6875rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+}
+body.public .idea-team { font-family: var(--mono); font-size: .75rem; font-weight: 400; margin-left: 6px; }
+body.public .idea-votes {
+  min-width: 3.75rem; padding: 8px 8px 9px; border: 2px solid var(--ink); border-radius: 6px;
+  font-family: var(--mono); font-weight: 500; background: #fff; color: var(--ink); box-shadow: 2px 2px 0 var(--ink);
+  transition: transform .08s, box-shadow .08s;
+}
+body.public .idea-votes:hover { background: var(--tint); border-color: var(--ink); transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+body.public .idea-votes.voted { border-color: var(--blue); color: var(--blue); background: var(--tint); box-shadow: 2px 2px 0 var(--blue); }
+@media (max-width: 560px) {
+  body.public .ideas { box-shadow: 3px 3px 0 var(--ink); }
+  body.public .ideas > .card { padding: 16px; }
+  body.public .idea { gap: 12px; }
+}
 /* La moderación en el admin: una idea por bloque, separadas por una línea. */
 .admin-idea + .admin-idea { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
 .admin-idea .facts { margin-bottom: 8px; }
@@ -601,6 +665,7 @@ body.public .site-footer { margin-top: 96px; }
 @media print {
   .site-header, .site-footer, .no-print { display: none !important; }
   body, body.public { background: #fff; }
+  body.public { display: block; min-height: 0; }
   body.public::before { display: none; }
   .card, body.public .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
   .table-wrap { overflow: visible; }
