@@ -3,18 +3,23 @@
     spec §5.5). Todo se dibuja aquí, sin JS: la gráfica es HTML y CSS y la FAQ usa <details>.
     Dos líneas del copy van corregidas (spec §5.5): la respuesta sobre G2 ("Being cited and changing the answer can
     differ") y la fila de la tabla ("…actually change the AI's answer?"). Los datos de los competidores salen de sus
-    páginas públicas, vistas en diciembre de 2026. -#}
+    páginas públicas, vistas en diciembre de 2026. Desde el 13 dic la gráfica y la cita del presupuesto usan los datos
+    reales de la validación (Insightly, 200 corridas de base y 100 por fuente), en vez del ejemplo ilustrativo. -#}
 {% block title %}{{ product_name }} vs Profound, Peec AI, Otterly and Semrush · When to use each{% endblock %}
 {% block meta %}<meta name="description" content="An honest guide to AI visibility tools. Use monitoring to track mentions, audits to find gaps, and {{ product_name }} to test which sources actually change an AI's recommendation.">{% endblock %}
 {% block main_class %}wrap wrap-wide{% endblock %}
 
-{#- La gráfica ilustrativa: la caída de la tasa de recomendación al bloquear cada sitio, con su intervalo de 95%.
-    El eje va de -10 a 35 puntos para que quepan los intervalos (±8); el cero queda en el 22.2%. -#}
-{% set axis_min, axis_span = -10, 45 %}
-{% set example = [("g2.com", 24, false), ("techcrunch.com", 11, false), ("capterra.com", 3, false),
-                  ("reddit.com", 1, false), ("placebo site", 0, true)] %}
-{% set half = 8 %}
-{% macro pos(value) %}{{ ((value - axis_min) / axis_span * 100)|round(1) }}{% endmacro %}
+{#- La gráfica: el cambio de la tasa de Insightly al bloquear cada sitio, con su intervalo de 95%, de la validación del
+    13 dic 2026. Son las cinco fuentes probadas que Claude recuperó en las 200 corridas de base, más el placebo de 16
+    dominios. Solo las que tienen "Moves your rate" (q < 0.10) van en azul. El eje va de −36 a +36 puntos; el cero queda
+    al centro. Los valores enteros van sin ".0" para que se lean "+23", no "+23.0". -#}
+{% set axis_min, axis_span = -36, 72 %}
+{% set example = [("toolradar.com", -28.5, -35.4, -20.7, true, false),
+                  ("bestcrmforconsultants.com", 17.5, 5.8, 28.9, true, false),
+                  ("productive.io", 11.5, 0.1, 23, false, false), ("nethunt.com", 7.5, -3.6, 19, false, false),
+                  ("workspace369.com", 5.5, -5.5, 16.9, false, false),
+                  ("placebo (16 sites)", 5.5, -5.5, 16.9, false, true)] %}
+{% macro pos(value) %}{{ ((value - axis_min) / axis_span * 100)|round(2) }}{% endmacro %}
 {#- Un límite del intervalo con el mismo signo que el número visible: "−" (U+2212) si es negativo, "+" si es positivo. -#}
 {% macro signed(value) %}{% if value < 0 %}−{{ -value }}{% elif value > 0 %}+{{ value }}{% else %}0{% endif %}{% endmacro %}
 
@@ -73,28 +78,28 @@
       </div>
       <div>
         <h3>A number survives the budget meeting.</h3>
-        <p>“G2 is cited a lot” invites the next question. “Without G2, the AI recommends us 24 points less often, give or take 8” answers it.</p>
+        <p>“Claude retrieved toolradar.com for every answer” invites the next question. “Without it, Claude recommended Insightly 28.5 points less often (95% interval: 20.7 to 35.4)” answers it.</p>
       </div>
     </div>
     <figure class="why-chart" aria-labelledby="chart-title">
       <div class="why-chart-head">
         <h3 id="chart-title">What a result looks like</h3>
-        <span class="why-illus">Illustrative</span>
+        <span class="why-illus">Real data · 13 Dec 2026</span>
       </div>
-      <p class="why-chart-cap">Drop in recommendation rate when each site is blocked</p>
+      <p class="why-chart-cap">Change in Insightly's recommendation rate when each site is blocked</p>
       <ul class="why-bars" style="--zero: {{ pos(0) }}%">
-        {%- for site, drop, placebo in example %}
+        {%- for site, eff, lo, hi, moved, placebo in example %}
         <li class="why-bar{% if placebo %} why-bar-placebo{% endif %}">
           <span class="why-bar-site">{{ site }}</span>
           <span class="why-bar-track" aria-hidden="true">
-            <i style="left: {{ pos(0) }}%; width: {{ (drop / axis_span * 100)|round(1) }}%"></i>
-            <u style="left: {{ pos(drop - half) }}%; width: {{ (2 * half / axis_span * 100)|round(1) }}%"></u>
+            <i{% if not moved %} class="why-null"{% endif %} style="left: {{ pos([eff, 0]|min) }}%; width: {{ ((eff|abs) / axis_span * 100)|round(2) }}%"></i>
+            <u style="left: {{ pos(lo) }}%; width: {{ ((hi - lo) / axis_span * 100)|round(2) }}%"></u>
           </span>
-          <span class="why-bar-value">{% if drop %}−{{ drop }} {{ "pt" if drop == 1 else "pts" }}{% else %}0 pts{% endif %}<span class="visually-hidden">, 95% interval from {{ signed(-(drop + half)) }} to {{ signed(-(drop - half)) }} pts</span></span>
+          <span class="why-bar-value">{{ signed(eff) }} pts<span class="visually-hidden">, 95% interval from {{ signed(lo) }} to {{ signed(hi) }} pts</span></span>
         </li>
         {%- endfor %}
       </ul>
-      <figcaption>Blue bar: how much less often the AI recommends you without that site. Black line: the 95% interval. If the line crosses zero, the effect could be noise. The placebo's interval should include zero; if a placebo fails our check, we rerun.</figcaption>
+      <figcaption>Bar: change in how often Claude recommended Insightly when that site was blocked. Black line: the 95% interval. Blue: moved the rate beyond noise, after adjusting for testing 10 sources. Claude retrieved all five sites in each of the 200 baseline runs, and only two moved the rate. The placebo blocks 16 sites that never appeared, so it shows ordinary run-to-run noise. Insightly is not a client; we picked it to test the method.</figcaption>
     </figure>
   </div>
 </section>

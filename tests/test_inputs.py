@@ -78,4 +78,11 @@ def test_live_mode_rejects_estimates_over_the_cap():
     # En replay no se gasta nada: el tope no aplica.
     assert _ok(sources_text="g2.com", settings=_settings(engine_mode="replay", max_experiment_usd=1.0))
     # En vivo, dentro del tope, pasa.
-    assert _ok(sources_text="g2.com", settings=_settings(engine_mode="live", max_experiment_usd=15.0))
+    assert _ok(sources_text="g2.com", settings=_settings(engine_mode="live", max_experiment_usd=40.0))
+
+
+def test_the_default_caps_fit_the_largest_experiment_we_sell():
+    # 13 dic: se vende con 200 corridas de B0 y 100 por brazo; un Experiment de 10 fuentes estima ~31.4 USD.
+    s = _settings(engine_mode="live")
+    assert _ok(sources_text=",".join(f"site{i}.com" for i in range(10)), settings=s)
+    assert estimate_experiment_cost(10, n_b0=s.n_b0, n_sb=s.n_sb, n_arm=s.n_arm) <= s.max_daily_usd

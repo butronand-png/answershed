@@ -440,7 +440,7 @@ body.public:has(main.wrap-wide) .site-footer .wrap { max-width: 1180px; padding:
 .why-chart-cap { margin: 4px 0 16px; font-family: var(--mono); font-size: .75rem; color: var(--muted); }
 .why-bars { list-style: none; margin: 0; padding: 0; }
 .why-bar {
-  display: grid; grid-template-columns: 120px 1fr 64px; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: 178px 1fr 66px; align-items: center; gap: 10px;
   min-height: 38px; font-size: .875rem;
 }
 .why-bar-track { position: relative; height: 12px; background: #f0f2f8; }
@@ -449,6 +449,8 @@ body.public:has(main.wrap-wide) .site-footer .wrap { max-width: 1180px; padding:
   content: ""; position: absolute; left: var(--zero); top: -6px; bottom: -6px; width: 1px; background: #9aa0ae;
 }
 .why-bar-track i { position: absolute; top: 0; bottom: 0; background: var(--blue); }
+.why-bar-track i.why-null { background: #c3c8d6; }
+.why-bar-site { overflow-wrap: anywhere; }
 .why-bar-track u { position: absolute; top: 5px; height: 2px; background: var(--ink); }
 .why-bar-value { text-align: right; font-family: var(--disp); font-weight: 600; white-space: nowrap; }
 .why-bar-placebo .why-bar-site { color: var(--muted); }
@@ -708,6 +710,7 @@ button.flow-src:hover, button.flow-src:focus-visible, button.flow-src[aria-press
 }
 button.flow-src:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
 .story-panel .flow-src { left: 12px; }
+.flow-srcs-narrow .flow-src { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 .effect {
   position: absolute; top: 4px; right: max(24px, calc((100vw - 1320px) / 2)); width: 260px;
   background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 4px 4px 0 var(--ink);
@@ -784,7 +787,7 @@ body.public .home-section h2, body.public .join h2 {
 .rep-kpis b { display: block; font-family: var(--disp); font-weight: 700; font-size: 2.125rem; line-height: 1.15; color: var(--ink); }
 .rep-bars { padding: 18px 24px 8px; }
 .rep-bars ul { list-style: none; margin: 0; padding: 0; }
-.rep-axis, .rep-row { display: grid; grid-template-columns: 170px 1fr 120px; gap: 0 12px; align-items: center; }
+.rep-axis, .rep-row { display: grid; grid-template-columns: 200px 1fr 120px; gap: 0 12px; align-items: center; }
 .rep-axis { margin-bottom: 8px; font-family: var(--mono); font-size: .6875rem; color: var(--muted); }
 .rep-axis > :last-child, .rep-val { text-align: right; }
 /* Las marcas van en la misma posición que la línea del cero (left:50% en .rep-track::before). */
@@ -805,6 +808,7 @@ body.public .home-section h2, body.public .join h2 {
 .rep-track u::before { left: 0; }
 .rep-track u::after { right: 0; }
 .rep-moved { color: var(--blue); font-weight: 500; }
+.rep-val { white-space: nowrap; }
 .rep-foot {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px;
   padding: 12px 24px 16px; border-top: 1px solid var(--line); font-size: .75rem; color: var(--muted);
@@ -916,7 +920,7 @@ html.is-loading { overflow: hidden; }
   .rep-kpis div { padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
   .rep-kpis div:last-child { border-bottom: 0; }
   .rep-kpis b { font-size: 1.75rem; }
-  .rep-axis, .rep-row { grid-template-columns: 116px 1fr 58px; gap: 0 8px; }
+  .rep-axis, .rep-row { grid-template-columns: 116px 1fr 66px; gap: 0 8px; }
   .rep-row { font-size: .6875rem; }
   .join { padding: 56px 0 48px; }
   .join-fields { grid-template-columns: 1fr; }

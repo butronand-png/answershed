@@ -27,13 +27,13 @@ def test_a_model_without_prices_has_no_cost(call):
 
 
 def test_estimate_experiment_cost():
-    assert estimate_experiment_cost(10) == pytest.approx(9.417)  # 570 con búsqueda + 20 SB
-    assert estimate_experiment_cost(0) == pytest.approx(6.942)  # modo estudio: top 5
+    assert estimate_experiment_cost(10) == pytest.approx(31.362)  # 1,900 con búsqueda + 20 SB
+    assert estimate_experiment_cost(0) == pytest.approx(23.112)  # modo estudio: top 5
 
 
 def test_estimate_experiment_runs():
-    assert estimate_experiment_runs(10) == 590  # 60 B0 + 20 SB + 17 brazos de 30 (diseño 19.3)
-    assert estimate_experiment_runs(0) == 440  # modo estudio: los 5 dominios más recuperados en B0
+    assert estimate_experiment_runs(10) == 1920  # 200 B0 + 20 SB + 17 brazos de 100 (tamaño de venta, 13 dic)
+    assert estimate_experiment_runs(0) == 1420  # modo estudio: los 5 dominios más recuperados en B0
     assert estimate_experiment_runs(2, n_b0=6, n_sb=2, n_arm=3, n_doses=1, n_placebos=0, p16=False) == 6 + 2 + 3 * 3
 
 

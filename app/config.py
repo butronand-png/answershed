@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     max_concurrency: int = 12
     runs_per_minute: int = 60
     max_daily_usd: float = 40.0
-    max_experiment_usd: float = 15.0
+    max_experiment_usd: float = 40.0  # un Experiment de 10 fuentes con 200/100 estima ~31.4 USD (medido: 28.96)
     replay_path: str = "data/replay/demo.jsonl"
     domain_pool_path: str = "data/domain_pool.txt"  # reserva de placebos si el pool de la base no alcanza
 
@@ -35,9 +35,10 @@ class Settings(BaseSettings):
     # Firma los retos de ALTCHA del tablero de feedback. Vacía: se deriva de secret_key (app.web.altcha.altcha_key).
     altcha_hmac_key: str = ""
 
-    n_b0: int = 60
+    # El tamaño que se vende (13 dic): 200 corridas de B0 y 100 por brazo, para intervalos de unos ±12 puntos.
+    n_b0: int = 200
     n_sb: int = 20
-    n_arm: int = 30
+    n_arm: int = 100
 
     @model_validator(mode="after")
     def _require_real_secrets_in_prod(self) -> "Settings":

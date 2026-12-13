@@ -83,9 +83,9 @@ def _n_intervention_arms(n_sources: int, *, n_doses: int, n_placebos: int, p16: 
 def estimate_experiment_runs(
     n_sources: int,
     *,
-    n_b0: int = 60,
+    n_b0: int = 200,
     n_sb: int = 20,
-    n_arm: int = 30,
+    n_arm: int = 100,
     n_doses: int = 4,
     n_placebos: int = 2,
     p16: bool = True,
@@ -99,9 +99,9 @@ def estimate_experiment_runs(
 def estimate_experiment_cost(
     n_sources: int,
     *,
-    n_b0: int = 60,
+    n_b0: int = 200,
     n_sb: int = 20,
-    n_arm: int = 30,
+    n_arm: int = 100,
     n_doses: int = 4,
     n_placebos: int = 2,
     p16: bool = True,

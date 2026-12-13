@@ -75,7 +75,16 @@
   <h2>Limits</h2>
   <ul>
     <li>We measure Claude Haiku 5.5 through the API with web search. We do not measure the Claude apps or other AI assistants, and a result for one model says little about another.</li>
+    {#- La potencia de la etiqueta "Moves your rate" (q < 0.10 con BH sobre Fisher), simulada el 13 dic con tasa base
+        0.3 y 0.5 y con 1 o 10 fuentes. Solo hay cifras para los dos tamaños simulados; con otro, la frase no da números. -#}
+    {%- if (n_b0, n_arm) == (200, 100) %}
+    <li>With {{ n_arm }} runs per arm and {{ n_b0 }} in the baseline, a 20-point change is detected roughly 8 to 10 times in 10 and a 15-point change roughly 4 to 9 times in 10, depending on the baseline rate and on how many sources are tested. A smaller effect can be real and still not show.</li>
+    {%- elif (n_b0, n_arm) == (60, 30) %}
     <li>With {{ n_arm }} runs per arm only large effects show: a 30-point change is detected roughly 6 to 9 times in 10, depending on the baseline rate and on how many sources are tested. A smaller effect can be real and still not show.</li>
+    {%- else %}
+    <li>With {{ n_arm }} runs per arm, only effects large enough for that sample show. A smaller effect can be real and still not show.</li>
+    {%- endif %}
+    <li>Rates describe Claude with a block list. Every arm with web search sends one, so effects compare like with like, but the list itself changes the answers: in our validation on 13 December 2026, answers recommended 7.3 brands on average when the list blocked only example.com and 5.3 with no list, and the brand we tested appeared in 61 of 200 answers against 6 of 200. Read a report's rates against its baseline, not as how often Claude recommends a brand by default.</li>
     <li>Answers change over time, so a measurement describes the day it was made.</li>
   </ul>
 </section>

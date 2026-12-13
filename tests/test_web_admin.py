@@ -514,7 +514,7 @@ async def test_live_create_needs_the_spend_confirmation(store, tmp_path):
         page = (await c.get("/admin/new")).text
         box = re.search(r'<input[^>]*\bname="confirm_spend"[^>]*>', page)
         assert box and "required" in box.group(0) and "checked" not in box.group(0)  # un Enter no lo envía
-        assert ("I understand this experiment makes real Claude API calls and spends money (up to 15.00 USD)."
+        assert ("I understand this experiment makes real Claude API calls and spends money (up to 40.00 USD)."
                 in page)
         data = await new_form(c)  # sin la casilla, como un Enter en un campo de texto
         r = await c.post("/admin/experiments", data=data)

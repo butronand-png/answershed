@@ -16,16 +16,26 @@
   var DPR = function () { return Math.min(window.devicePixelRatio || 1, 2); };
   root.classList.add('js');
 
-  // Datos de ejemplo: los mismos del reporte de ejemplo de la página. No son mediciones.
+  // Datos reales: la validación del 13 dic 2026 (Insightly; 200 corridas de base y 100 por fuente), los mismos del
+  // reporte de la portada. `label` es la etiqueta del reporte: 'moves' (q < 0.10 tras ajustar por las 10 fuentes),
+  // 'possible' (10 puntos o más sin llegar a q < 0.10) o 'none'. Solo 'moves' se resalta.
   var SOURCES = [
-    { d: 'g2.com', eff: -24, ci: [-33, -15] }, { d: 'capterra.com', eff: -13, ci: [-21, -5] },
-    { d: 'reddit.com', eff: 7, ci: [1, 13] }, { d: 'forbes.com', eff: 0, ci: [-6, 5] },
-    { d: 'hubspot.com/blog', eff: -4, ci: [-11, 3] }, { d: 'techradar.com', eff: 1, ci: [-5, 6] },
-    { d: 'pcmag.com', eff: -2, ci: [-8, 4] }, { d: 'zapier.com', eff: 0, ci: [-5, 5] }
+    { d: 'toolradar.com', eff: -28.5, ci: [-35.4, -20.7], label: 'moves' },
+    { d: 'bestcrmforconsultants.com', eff: 17.5, ci: [5.8, 28.9], label: 'moves' },
+    { d: 'productive.io', eff: 11.5, ci: [0.1, 23.0], label: 'possible' },
+    { d: 'nethunt.com', eff: 7.5, ci: [-3.6, 19.0], label: 'none' },
+    { d: 'g2.com', eff: 7.5, ci: [-3.6, 19.0], label: 'none' },
+    { d: 'insightly.com', eff: -6.5, ci: [-16.4, 4.5], label: 'none' },
+    { d: 'workspace369.com', eff: 5.5, ci: [-5.5, 16.9], label: 'none' },
+    { d: 'crmcompared.com', eff: 1.5, ci: [-9.2, 12.9], label: 'none' },
+    { d: 'salesflare.com', eff: -0.5, ci: [-11.0, 10.8], label: 'none' },
+    { d: 'capterra.com', eff: -0.5, ci: [-11.0, 10.8], label: 'none' }
   ];
-  var BASE = 38, TB = 0.15;
-  var moved = function (s) { return s.ci[0] > 0 || s.ci[1] < 0; };
+  var BASE = 30.5, TB = 0.15;
+  var moved = function (s) { return s.label === 'moves'; };
   var fmt = function (v) { return v === 0 ? '±0' : (v < 0 ? '−' + Math.abs(v) : '+' + v); };
+  // Una tasa con un decimal solo si lo tiene: 30.5%, 2%.
+  var pct = function (v) { var r = Math.round(v * 10) / 10; return (r % 1 ? r.toFixed(1) : r.toFixed(0)) + '%'; };
   function bez(a, b, c, d, t) { var u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; }
 
   /* Corre `draw` en cada cuadro mientras `box` está en pantalla (y nunca con movimiento reducido). */
@@ -78,19 +88,20 @@
     loop(document.body, function () { t += 0.005; frame(); });
   }
 
-  /* El flujo: puntos que salen de las fuentes, pasan por la respuesta y llegan a una marca. Bloquear una fuente corta
-     sus puntos y baja la tasa de "Your brand". */
+  /* El flujo: puntos (respuestas) que salen de las fuentes, pasan por la respuesta de la IA y terminan recomendando a
+     Insightly o no. Bloquear una fuente corta sus puntos y mueve la tasa de Insightly a la que se midió sin ella. */
   function makeFlow(box, o) {
     var cv = box.querySelector('canvas'), ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1;
-    var n = SOURCES.length, outs = ['Your brand', 'Competitor A', 'Competitor B'], OY = o.outY || [0.3, 0.5, 0.7];
-    var blocked = null, shown = BASE, parts = [], bits = [], labels = [], i;
+    var n = SOURCES.length, outs = ['Insightly', 'Other brands'], OY = o.outY || [0.38, 0.62];
+    var blocked = null, shown = BASE, parts = [], bits = [], labels = [], labelW = 0, i;
     var narrow = function () { return W < 560; };
-    var lp = function () { return o.leftPad(W, narrow()); }, rp = function () { return o.rightPad(W, narrow()); };
+    // El ancho de la etiqueta más larga se mide al cambiar de tamaño (no en cada cuadro): el flujo empieza después.
+    var lp = function () { return o.leftPad(W, narrow(), labelW); }, rp = function () { return o.rightPad(W, narrow()); };
     var sy = function (k) { return H * (0.08 + 0.84 * k / (n - 1)); }, oy = function (k) { return H * OY[k]; };
     var brandP = function () { return (BASE + (blocked != null ? SOURCES[blocked].eff : 0)) / 100; };
     var font = getComputedStyle(document.body).fontFamily;
     function spawn(p, rand) {
-      p.s = Math.floor(Math.random() * n); p.out = Math.random() < brandP() ? 0 : (Math.random() < 0.55 ? 1 : 2);
+      p.s = Math.floor(Math.random() * n); p.out = Math.random() < brandP() ? 0 : 1;
       p.t = rand ? Math.random() : 0; p.v = 0.0017 + Math.random() * 0.002; p.j = (Math.random() - 0.5) * 12; return p;
     }
     var count = window.innerWidth < 700 ? Math.round(o.count / 2) : o.count;
@@ -104,7 +115,7 @@
     srcBox.className = 'flow-srcs';
     SOURCES.forEach(function (s, k) {
       var el = document.createElement(o.interactive ? 'button' : 'span');
-      el.className = 'flow-src'; el.textContent = s.d; el.style.top = (8 + 84 * k / (n - 1)) + '%';
+      el.className = 'flow-src'; el.textContent = s.d; el.title = s.d; el.style.top = (8 + 84 * k / (n - 1)) + '%';
       if (o.interactive) { el.type = 'button'; el.setAttribute('aria-pressed', 'false'); }
       srcBox.appendChild(el); labels.push(el);
     });
@@ -144,11 +155,19 @@
       ctx.textAlign = 'left'; ctx.font = (narrow() ? 11 : 12) + 'px "Geist Mono", monospace';
       outs.forEach(function (t, q) {
         ctx.fillStyle = q === 0 ? '#2f54eb' : '#6b7080';
-        ctx.fillText(q === 0 ? t + ' ' + Math.round(shown) + '%' : t, x1 + 8, oy(q));
+        ctx.fillText(q === 0 ? t + ' ' + pct(shown) : t, x1 + 8, oy(q));
       });
     }
-    function size() { dpr = DPR(); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; frame(false); }
+    function size() {
+      dpr = DPR(); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+      // En pantallas angostas las etiquetas largas se cortan con puntos suspensivos (el nombre completo sale en la
+      // tarjeta y en el title).
+      srcBox.classList.toggle('flow-srcs-narrow', narrow());
+      labelW = labels.reduce(function (m, el) { return Math.max(m, el.offsetWidth); }, 0);
+      frame(false);
+    }
     if ('ResizeObserver' in window) new ResizeObserver(size).observe(cv); else window.addEventListener('resize', size);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
     size();
     var running = loop(box, function () { frame(true); });
     function setBlocked(k) {
@@ -160,15 +179,15 @@
     return { setBlocked: setBlocked, labels: labels, get blocked() { return blocked; }, get visible() { return running.visible; } };
   }
 
-  /* El hero: ocho fuentes que se bloquean al pasar el cursor, al enfocarlas o al tocarlas, y la tarjeta con el efecto
-     de ejemplo (aria-live; mientras corre la demostración sola no anuncia nada). */
+  /* El hero: las diez fuentes de la validación, que se bloquean al pasar el cursor, al enfocarlas o al tocarlas, y la
+     tarjeta con el efecto medido (aria-live; mientras corre la demostración sola no anuncia nada). */
   function heroFlow() {
     var wrap = document.getElementById('hero-flow');
     if (!wrap) return null;
     var box = wrap.querySelector('.flowbox');
     var card = document.createElement('div');
     card.className = 'effect'; card.dataset.on = 'false'; card.setAttribute('aria-live', 'off');
-    card.innerHTML = '<p class="effect-tag">Illustrative example</p><p class="fx-d">Blocked: <span class="fx-dom"></span></p>' +
+    card.innerHTML = '<p class="effect-tag">Real data · 13 Dec 2026</p><p class="fx-d">Blocked: <span class="fx-dom"></span></p>' +
       '<p class="fx-v"></p><p class="fx-ci"></p><p class="fx-verdict"></p>';
     var hint = document.createElement('p');
     hint.className = 'flow-hint';
@@ -176,16 +195,18 @@
     wrap.appendChild(card); wrap.appendChild(hint);
     var edge = function () { return Math.max(16, (window.innerWidth - 1320) / 2); };
     var flow = makeFlow(box, {
-      leftPad: function (W, nar) { return edge() + (nar ? 118 : 150); },
+      leftPad: function (W, nar, lw) { return edge() + Math.max(nar ? 118 : 150, lw + 18); },
       rightPad: function (W, nar) { return edge() + (nar ? 96 : 130); },
-      count: 1300, interactive: true, outY: [0.52, 0.69, 0.86],
+      count: 1300, interactive: true, outY: [0.74, 0.9],
       onChange: function (k) {
         if (k == null) { card.dataset.on = 'false'; return; }
         var s = SOURCES[k];
         card.querySelector('.fx-dom').textContent = s.d;
         card.querySelector('.fx-v').textContent = fmt(s.eff) + ' pts';
         card.querySelector('.fx-ci').textContent = '[' + fmt(s.ci[0]) + ', ' + fmt(s.ci[1]) + '] · 95% interval';
-        card.querySelector('.fx-verdict').textContent = moved(s) ? (s.eff < 0 ? 'Helps you: blocking it hurts' : 'Hurts you: blocking it helps') : 'No effect beyond noise';
+        card.querySelector('.fx-verdict').textContent = moved(s)
+          ? (s.eff < 0 ? 'Helps Insightly: blocking it hurts' : 'Hurts Insightly: blocking it helps')
+          : (s.label === 'possible' ? 'Possible effect, not confirmed' : 'No effect beyond noise');
         card.querySelector('.fx-v').classList.toggle('fx-moved', moved(s));
         card.dataset.on = 'true';
       }
@@ -212,7 +233,7 @@
     return {
       demo: function () {
         if (reduce) return;
-        var DEMO = [0, null, 2, null, 1, null], idx = 0;
+        var DEMO = [0, null, 1, null, 4, null], idx = 0;  // toolradar.com, bestcrmforconsultants.com y g2.com
         setInterval(function () { if (!userActive && flow.visible) { flow.setBlocked(DEMO[idx % DEMO.length]); idx++; } }, 2200);
       }
     };
@@ -223,12 +244,13 @@
     var box = document.getElementById('story-flow'), wrap = document.querySelector('.story');
     if (!box || !wrap) return;
     var flow = makeFlow(box, {
-      leftPad: function (W, nar) { return nar ? 116 : 140; }, rightPad: function (W, nar) { return nar ? 112 : 132; },
+      leftPad: function (W, nar, lw) { return Math.max(nar ? 116 : 140, lw + 24); },
+      rightPad: function (W, nar) { return nar ? 112 : 132; },
       count: 700, interactive: false
     });
     var label = document.getElementById('story-label'), value = document.getElementById('story-value');
-    var STEPS = [{ b: null, l: 'Runs 1–440 · baseline', v: '38%' }, { b: 0, l: 'Arm: g2.com blocked', v: '14%' },
-                 { b: 0, l: 'Effect of g2.com · [−33, −15]', v: '−24 pts' }];
+    var STEPS = [{ b: null, l: 'Runs 1–200 · baseline', v: '30.5%' }, { b: 0, l: 'Arm: toolradar.com blocked', v: '2%' },
+                 { b: 0, l: 'Effect of toolradar.com · [−35.4, −20.7]', v: '−28.5 pts' }];
     var steps = [].slice.call(wrap.querySelectorAll('.step'));
     if (!reduce) wrap.classList.add('story-live');
     function show(el) {

@@ -58,6 +58,12 @@ PAGES = ("/", "/methodology", "/privacy", "/terms", "/compare", "/why-answershed
 PUBLIC_NAV = [("How it works", "/#how"), ("Compare", "/compare"), ("Why Answershed", "/why-answershed"),
               ("CRM study", "/study"), ("Methodology", "/methodology"), ("Feedback", "/feedback")]
 LEGAL_COMMENT = "<!-- revisar con abogado -->"
+POWER_200_100 = ("With 100 runs per arm and 200 in the baseline, a 20-point change is detected roughly 8 to 10 times in "
+                 "10 and a 15-point change roughly 4 to 9 times in 10, depending on the baseline rate and on how many "
+                 "sources are tested. A smaller effect can be real and still not show.")
+POWER_60_30 = ("With 30 runs per arm only large effects show: a 30-point change is detected roughly 6 to 9 times in 10, "
+               "depending on the baseline rate and on how many sources are tested. A smaller effect can be real and "
+               "still not show.")
 FILL = "Please accept the privacy notice"
 IP = "192.0.2.10"  # la IP del cliente de pruebas
 OTHER_IP = "198.51.100.9"
@@ -259,7 +265,7 @@ async def test_landing_js_guards():
     assert "prefers-reduced-motion" in js
     assert re.search(r"\b200\b", js) and re.search(r"\b2300\b", js)  # umbral y tope de la pantalla de carga
     assert re.search(r"LOADER_DELAY\s*=\s*200\b", js) and re.search(r"LOADER_MAX\s*=\s*2300\b", js)
-    assert "aria-pressed" in js and "Illustrative example" in js and "aria-live" in js
+    assert "aria-pressed" in js and "Real data · 13 Dec 2026" in js and "aria-live" in js
     assert "IntersectionObserver" in js and "devicePixelRatio" in js
     for banned in ("localStorage", "sessionStorage", "document.cookie", "fetch(", "XMLHttpRequest"):
         assert banned not in js, banned
@@ -294,7 +300,7 @@ async def test_methodology_follows_the_design():
     text = html.unescape(r.text)
     for needle in ("B0", "SB", "D2", "D4", "D8", "D16", "P16", "PL:", "SRC:", "Wilson", "Newcombe", "Fisher",
                    "Benjamini-Hochberg", "Cochran-Armitage", "Moves your rate", "Possible effect",
-                   "No detectable effect at this sample size", "Claude Haiku 5.5", "6 to 9 times in 10",
+                   "No detectable effect at this sample size", "Claude Haiku 5.5", "8 to 10 times in 10",
                    "g2.com/categories/crm", "2%", "leak", *NOTICES,
                    "In the public study the analyzed brand is the leader, so the first label reads "
                    "“Moves the leader's rate”."):
@@ -425,8 +431,7 @@ async def test_methodology_says_how_retrieval_ties_placebos_labels_and_power_wor
         "Labels use q, which adjusts for testing several sources at a 10% false discovery rate, while each interval "
         "is a 95% interval for that source alone. So a label can sit beside an interval that touches zero.",
         # S6: la potencia, sin exagerar.
-        "runs per arm only large effects show: a 30-point change is detected roughly 6 to 9 times in 10, depending "
-        "on the baseline rate and on how many sources are tested. A smaller effect can be real and still not show.",
+        POWER_200_100,
     ):
         assert needle in text, needle
     assert "about 30 points" not in text and "reliably detectable" not in text
@@ -435,12 +440,23 @@ async def test_methodology_says_how_retrieval_ties_placebos_labels_and_power_wor
 
 def test_the_readme_states_the_power_without_overstating_it():
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
-    assert ("- With 30 runs per arm only large effects show: a 30-point change is detected roughly 6 to 9 times in "
-            "10, depending on the baseline rate and on how many sources are tested. A smaller effect can be real and "
-            "still not show.") in readme
-    assert ("Con 30 corridas por brazo solo se ven los efectos grandes: un cambio de 30 puntos se detecta de 6 a 9 "
-            "veces de cada 10, según la tasa base y cuántas fuentes se prueben.") in readme
+    assert "- " + POWER_200_100 in readme
+    assert ("Con 100 corridas por brazo y 200 en la línea base, un cambio de 20 puntos se detecta de 8 a 10 veces de "
+            "cada 10 y uno de 15 puntos de 4 a 9 veces de cada 10, según la tasa base y cuántas fuentes se "
+            "prueben.") in readme
+    assert "With 30 runs per arm" not in readme and "Con 30 corridas por brazo" not in readme
     assert "reliably detectable" not in readme and "se detectan efectos de unos 30 puntos" not in readme
+
+
+def test_the_readme_states_the_sizes_we_sell():
+    # 13 dic: se vende con 200 corridas de B0 y 100 por brazo; el README da los conteos y costos de ese tamaño.
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    assert ("With 10 sources that is 1,920 runs, about 31.4 USD. In study mode it is 1,420 runs, about 23.1 USD.") in readme
+    assert "The validation run on 13 December 2026 had 1,920 runs and cost 28.96 USD." in readme
+    assert "`MAX_EXPERIMENT_USD=40`" in readme and "MAX_EXPERIMENT_USD=15" not in readme
+    assert "about 231 USD (10 experiments of 1,420 runs)" in readme
+    for old in ("590 runs", "440 runs", "9.4 USD", "6.9 USD", "69 USD"):
+        assert old not in readme, old
 
 
 async def test_methodology_describes_the_three_kinds_of_alerts_and_the_leak_line_of_the_report():
@@ -1141,9 +1157,9 @@ async def test_why_page():
     assert target and "If you're asking" in _text(target.group(1)) and "<table" in target.group(1)
     hero = main.split("</header>")[0]
     assert re.search(r'<a [^>]*href="/methodology"', hero)
-    # la gráfica de "Why it pays…" lleva su etiqueta "Illustrative": no es un dato medido
+    # la gráfica de "Why it pays…" lleva los datos reales de la validación del 13 dic, y lo dice
     chart = re.search(r'<figure class="why-chart"(.*?)</figure>', main, re.S)
-    assert chart and "Illustrative" in _text(chart.group(1))
+    assert chart and "Real data · 13 Dec 2026" in _text(chart.group(1))
     text = _text(main)
     # las dos correcciones del copy (spec §5.5)
     assert "Being cited and changing the answer can differ" in text
@@ -1170,19 +1186,22 @@ async def test_why_page_has_one_h3_per_competitor():
 
 
 async def test_why_chart_interval_reads_with_the_same_sign_as_the_value():
-    """El texto oculto del intervalo usa el mismo signo que el número visible (−24 pts → de −32 a −16), con U+2212."""
+    """El texto oculto del intervalo usa el mismo signo que el número visible (−28.5 pts → de −35.4 a −20.7), con U+2212."""
     async with _client(_app()) as c:
         main = _main((await c.get("/why-answershed")).text)
     chart = re.search(r'<figure class="why-chart"(.*?)</figure>', main, re.S).group(1)
     values = [" ".join(html.unescape(re.sub(r"<[^>]+>", "", m)).split())
               for m in re.findall(r'<span class="why-bar-value">(.*?)</li>', chart, re.S)]
     assert values == [
-        "−24 pts, 95% interval from −32 to −16 pts",
-        "−11 pts, 95% interval from −19 to −3 pts",
-        "−3 pts, 95% interval from −11 to +5 pts",
-        "−1 pt, 95% interval from −9 to +7 pts",
-        "0 pts, 95% interval from −8 to +8 pts",
+        "−28.5 pts, 95% interval from −35.4 to −20.7 pts",
+        "+17.5 pts, 95% interval from +5.8 to +28.9 pts",
+        "+11.5 pts, 95% interval from +0.1 to +23 pts",
+        "+7.5 pts, 95% interval from −3.6 to +19 pts",
+        "+5.5 pts, 95% interval from −5.5 to +16.9 pts",
+        "+5.5 pts, 95% interval from −5.5 to +16.9 pts",
     ]
+    # Solo las dos fuentes con "Moves your rate" van en azul; las demás, en gris.
+    assert len(re.findall(r'<i class="why-null"', chart)) == 4
 
 
 async def test_why_question_table_keeps_its_roles_when_stacked():
@@ -1263,3 +1282,100 @@ async def test_hidden_effect_card_is_hidden_from_screen_readers_too():
     off = _rule(css, '.effect[data-on="false"]')
     assert "visibility: hidden" in off and "visibility 0s .2s" in off
     assert "visibility 0s" in _rule(css, ".effect")
+
+
+
+# --- Tamaño de venta y validación real (13 dic) ---
+
+def _plain(page: str) -> str:
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+
+
+@pytest.mark.parametrize(("n_b0", "n_arm", "sentence"), (
+    (200, 100, POWER_200_100),
+    (60, 30, POWER_60_30),
+    (70, 40, "With 40 runs per arm, only effects large enough for that sample show. A smaller effect can be real and "
+             "still not show."),
+))
+async def test_methodology_power_sentence_follows_the_size(n_b0, n_arm, sentence):
+    async with _client(_app(n_b0=n_b0, n_arm=n_arm)) as c:
+        text = " ".join(html.unescape((await c.get("/methodology")).text).split())
+    assert sentence in text
+    others = {POWER_200_100, POWER_60_30} - {sentence}
+    assert not [o for o in others if o in text]
+
+
+async def test_methodology_says_rates_describe_claude_with_a_block_list():
+    async with _client(_app()) as c:
+        text = _plain((await c.get("/methodology")).text)
+    assert ("Rates describe Claude with a block list. Every arm with web search sends one, so effects compare like "
+            "with like, but the list itself changes the answers: in our validation on 13 December 2026, answers "
+            "recommended 7.3 brands on average when the list blocked only example.com and 5.3 with no list, and the "
+            "brand we tested appeared in 61 of 200 answers against 6 of 200. Read a report's rates against its "
+            "baseline, not as how often Claude recommends a brand by default.") in text
+
+
+async def test_landing_shows_the_real_validation():
+    async with _client(_app()) as c:
+        page = (await c.get("/")).text
+    text = _plain(page)
+    for needle in (
+        "One question. Over 1,000 runs. One source missing at a time.",
+        "across more than a thousand runs",
+        "Ask one buying question more than a thousand times",
+        "Runs 1–200 · baseline 30.5%",
+        "Claude read review sites, comparison blogs and vendor guides",
+        "In some runs Claude can't read toolradar.com.",
+        "Without toolradar.com, Insightly dropped from 30.5% to 2%.",
+        "“What's the best CRM for a small marketing agency?”",
+        "Model tested: Claude Haiku 5.5 · web search · 1,920 runs · 13 Dec 2026",
+        "30.5% Insightly's rate with every source available",
+        "2 of 10 sources moved it beyond noise",
+        "toolradar.com largest effect",
+        "toolradar.com −28.5 pts , 95% interval from −35.4 to −20.7 pts",
+        "bestcrmforconsultants.com +17.5 pts , 95% interval from +5.8 to +28.9 pts",
+        "capterra.com −0.5 pts , 95% interval from −11 to +10.8 pts",
+        "placebo: P16 (16 sites) +5.5 pts",
+        "Real data from our validation run on 13 December 2026. Insightly is not a client; we picked it to test the "
+        "method. Rates are measured with a block list on (see Methodology, Limits).",
+        "About 1,920 for an Experiment with 10 sources and 1,220 for a Pilot with 3",
+        "In our CRM test, Claude never read g2.com or capterra.com, and blocking them changed nothing.",
+    ):
+        assert needle in text, needle
+    for old in ("Sample data, for illustration", "440", "Hundreds of runs", "hundreds of", "G2, Reddit and the press",
+                "g2.com blocked", "38%"):
+        assert old not in text, old
+    # Solo las dos fuentes con "Moves your rate" van resaltadas; productive.io (posible) no, aunque su intervalo no
+    # toque el cero.
+    assert len(re.findall(r'class="rep-val rep-moved"', page)) == 2
+
+
+async def test_landing_js_uses_the_real_validation():
+    async with _client(_app()) as c:
+        js = (await c.get("/static/landing.js")).text
+    for needle in ("{ d: 'toolradar.com', eff: -28.5, ci: [-35.4, -20.7], label: 'moves' }",
+                   "{ d: 'productive.io', eff: 11.5, ci: [0.1, 23.0], label: 'possible' }",
+                   "var BASE = 30.5", "'Insightly', 'Other brands'", "Runs 1–200 · baseline",
+                   "Effect of toolradar.com · [−35.4, −20.7]"):
+        assert needle in js, needle
+    for old in ("Illustrative example", "eff: -24", "Runs 1–440", "Competitor A", "Math.round(shown)"):
+        assert old not in js, old
+
+
+async def test_why_page_shows_the_real_validation():
+    async with _client(_app()) as c:
+        page = (await c.get("/why-answershed")).text
+    text = _plain(page)
+    for needle in (
+        "“Claude retrieved toolradar.com for every answer” invites the next question. “Without it, Claude "
+        "recommended Insightly 28.5 points less often (95% interval: 20.7 to 35.4)” answers it.",
+        "Real data · 13 Dec 2026",
+        "Change in Insightly's recommendation rate when each site is blocked",
+        "toolradar.com −28.5 pts , 95% interval from −35.4 to −20.7 pts",
+        "bestcrmforconsultants.com +17.5 pts",
+        "placebo (16 sites) +5.5 pts",
+        "Claude retrieved all five sites in each of the 200 baseline runs, and only two moved the rate.",
+        "Insightly is not a client; we picked it to test the method.",
+    ):
+        assert needle in text, needle
+    assert "give or take 8" not in text and "Illustrative" not in text

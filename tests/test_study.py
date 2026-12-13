@@ -753,7 +753,7 @@ def test_the_committed_questions_are_the_ten_crm_questions():
     assert {(x.brand, tuple(x.sources), tuple(x.competitors), tuple(x.brand_aliases)) for x in inputs} == {
         (None, (), (), ())}
     total = sum(x.est_cost_usd for x in inputs)
-    assert total == pytest.approx(10 * estimate_experiment_cost(0)) and total == pytest.approx(69.42)
+    assert total == pytest.approx(10 * estimate_experiment_cost(0)) and total == pytest.approx(231.12)  # 1,420 corridas cada una (200/100)
 
 
 def test_read_queries_skips_blank_lines(tmp_path):
@@ -769,8 +769,8 @@ def test_live_without_yes_spend_prints_the_plan_and_creates_nothing(monkeypatch,
     out = capsys.readouterr().out
     assert "Study: 10 questions in live mode." in out.splitlines()
     for i, q in enumerate(QUERIES, 1):
-        assert f"  {i}. {q} (about 6.94 USD)" in out.splitlines()
-    assert "Estimated total: 69.42 USD." in out.splitlines()
+        assert f"  {i}. {q} (about 23.11 USD)" in out.splitlines()
+    assert "Estimated total: 231.12 USD." in out.splitlines()
     assert DAILY_CAP in out.splitlines()
     assert "Live mode: nothing was created. Pass --yes-spend to launch the study." in out.splitlines()
 
@@ -801,7 +801,7 @@ async def test_replay_creates_and_enqueues_the_ten_questions(store, tmp_path, mo
     out = capsys.readouterr().out
     for e in exps:
         assert f"Experiment {e['id']} queued: https://example.org/r/{e['public_token']}" in out.splitlines()
-    assert "Estimated total: 69.42 USD in live mode; replay mode does not call the API." in out.splitlines()
+    assert "Estimated total: 231.12 USD in live mode; replay mode does not call the API." in out.splitlines()
     assert "daily cap" not in out  # la repetición no gasta: el tope no pausa nada
 
 
