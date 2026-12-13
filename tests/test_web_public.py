@@ -93,7 +93,7 @@ async def test_public_pages_are_clean_and_titled(path):
     low = r.text.lower()
     assert not [w for w in FORBIDDEN if w in low]
     assert "<title>" in low and "Acme" in r.text.split("</title>")[0]
-    assert '<a class="site-name" href="/">Acme</a>' in r.text
+    assert re.search(r'<a class="site-name" href="/"><img class="site-logo" [^>]*>Acme</a>', r.text)
     assert 'href="/methodology"' in r.text and 'href="/privacy"' in r.text and 'href="/terms"' in r.text
     assert '<a href="/study">CRM study</a>' in r.text  # el estudio, desde toda página pública (la landing incluida)
 
@@ -625,3 +625,22 @@ async def test_an_unhandled_error_in_a_report_logs_the_route_not_the_secret_toke
     assert "Unhandled error in GET /r/{token}\n" in logged and "Unhandled error in GET /r/{token}/runs.csv" in logged
     assert "RuntimeError: the database went away" in logged  # el traceback sí
     assert token not in logged
+
+
+async def test_every_page_shows_the_logo_and_the_favicon():
+    """El encabezado lleva el símbolo de Answershed junto al nombre, y la pestaña el favicon (los dos son SVG locales)."""
+    async with _client(_app()) as client:
+        page = (await client.get("/")).text
+        assert '<link rel="icon" href="/static/brand/answershed-favicon.svg" type="image/svg+xml">' in page
+        header = page.split('<header class="site-header">')[1].split("</header>")[0]
+        assert '<img class="site-logo" src="/static/brand/answershed-symbol.svg" alt=""' in header
+        assert "Acme" in header  # el nombre sigue como texto: el símbolo es decorativo (alt vacío)
+
+
+@pytest.mark.parametrize("name", ["symbol", "favicon", "mono", "lockup"])
+async def test_logo_files_are_served_as_svg_without_scripts(name):
+    async with _client(_app()) as client:
+        r = await client.get(f"/static/brand/answershed-{name}.svg")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("image/svg+xml")
+    assert "<script" not in r.text.lower() and "href=" not in r.text.lower()
