@@ -32,6 +32,10 @@
   - SUSE 600 y 700 (títulos), Funnel Sans 400, 500 y 600 (texto), Geist Mono 400 y 500 (cifras);
   - se bajan una vez desde Google Fonts o desde los paquetes `@fontsource` de npm (los dos son OFL), solo woff2 latin;
   - nada de Fontshare, Switzer, Funnel Display ni OffBit.
+- **Logo (corrección de André):** solo el logo nuevo de `app/web/static/brand/` (la casita con dos barras azules). La maqueta v8 todavía trae el logo viejo de cuadritos en tres lugares, y los tres se reemplazan:
+  - el encabezado (`.logo svg` con `rect`) usa `answershed-symbol.svg`, como ya hace `base.html`;
+  - el favicon en `data:` de la maqueta no se copia: se queda `answershed-favicon.svg`;
+  - la pantalla de carga (`.lmark`, los cuadritos que convergen) se rehace con el símbolo nuevo. Por ejemplo, la casita se dibuja y luego suben las dos barras azules. Ningún cuadrito del logo viejo queda en la pantalla de carga.
 - **Tokens:** `--ink:#111318`, `--blue:#2f54eb`, `--blue-deep:#1d38a8`, `--muted:#5b6070`, `--line:#e3e7f0`, `--red:#e5484d`. Texto normal con contraste ≥ 4.5:1.
 - **Animación:**
   - toda animación tiene alternativa con `prefers-reduced-motion: reduce`;
@@ -95,6 +99,7 @@
     - ningún `<h1>`/`<h2>` del HTML lleva `style=` con `opacity`;
     - el HTML no contiene el contenedor de la pantalla de carga (`id="loader"`);
     - los `<canvas` llevan `aria-hidden="true"`.
+  - **`test_no_old_logo_anywhere`:** ni el HTML de las páginas públicas ni `landing.js` contienen `lmark` ni el SVG de cuadritos de la maqueta (`<rect class="k"`). La pantalla de carga que crea `landing.js` referencia `/static/brand/answershed-symbol.svg` o los mismos trazos del símbolo.
   - **`test_landing_js_only_on_home`:** `/` incluye `<script src="/static/landing.js" defer>` y `/methodology` no.
   - **`test_landing_js_guards`:** el JS servido contiene `prefers-reduced-motion`, `200` y `2300` (umbral y tope de la pantalla de carga), `aria-pressed` y `Illustrative example`; no contiene `localStorage`, `sessionStorage` ni `document.cookie`.
   - **`test_waitlist_section_keeps_its_form`:** la sección con `id="waitlist"` contiene `name="email"`, `name="company"`, `name="consent"`, `name="leave_blank"` y `action="/waitlist#waitlist"`. Esta prueba reemplaza la aserción de `<section class="card" id="waitlist">`, que se actualiza.
