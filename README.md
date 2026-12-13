@@ -115,7 +115,7 @@ On your machine, run the Python scripts with `uv run python -m scripts.NAME` aft
 - `python -m scripts.eval_extraction [--yes-spend]` scores the brand extractor against Emiliano's hand labels (`data/labels/etiquetas_emiliano.csv`), prints precision, recall and F1, and writes the extractor's answers to `data/labels/predicciones.jsonl`. The target is F1 ≥ 0.9.
 - `python -m scripts.labeling_kit` writes the labeling sample, 200 answers from the day-1 pilot, to `data/labels/muestra.csv`, plus the empty template `data/labels/plantilla.csv`. It takes no options; even `--help` runs it.
 - `scripts/backup.sh` deletes the backups older than 7 days, then dumps the database to `/var/backups/app-YYYY-MM-DD.sql.gz`. It runs every night from cron on the VPS.
-- `scripts/purge_waitlist.sh` deletes the waitlist entries whose consent is more than 12 months old, removes the email from feedback ideas sent more than 12 months ago and deletes rejected feedback ideas 30 days after they were sent. It prints one line with the count for each. It runs every night from cron on the VPS.
+- `scripts/purge_waitlist.sh` deletes the waitlist entries whose consent is more than 12 months old, removes the email, the consent text and the hashed network address from feedback ideas sent more than 12 months ago and deletes rejected feedback ideas 30 days after they were sent. It prints one line with the count for each. It runs every night from cron on the VPS.
 
 ### Running the CRM study
 
@@ -181,7 +181,7 @@ Add both lines to root's crontab (`sudo crontab -e`), with the repository's real
 0 3 * * * /path/to/repo/scripts/backup.sh >> /var/log/app-backup.log 2>&1
 ```
 
-- The purge runs first, so the night's backup no longer holds the expired entries. Besides the waitlist, it removes the email from feedback ideas sent more than 12 months ago (the idea stays) and deletes rejected ideas, with their votes, 30 days after they were sent. Each of the three statements writes its own dated line. When the purge fails, it writes a dated `purge FAILED (exit N)` line to `/var/log/app-purge.log`.
+- The purge runs first, so the night's backup no longer holds the expired entries. Besides the waitlist, it removes the email, the consent text and the hashed network address from feedback ideas sent more than 12 months ago (the idea stays) and deletes rejected ideas, with their votes, 30 days after they were sent. The 30 days count from the day the idea was sent, not from the day it was rejected, so an idea rejected more than 30 days after it was sent is deleted, with its votes, that same night. Each of the three statements writes its own dated line. When the purge fails, it writes a dated `purge FAILED (exit N)` line to `/var/log/app-purge.log`.
 - `backup.sh` writes the dump to a temporary file and renames it only when `pg_dump` and `gzip` both succeed. A failed night leaves no new backup and writes a dated `backup FAILED (exit N)` line to `/var/log/app-backup.log`, even when the dump is killed without a message. Each backup is readable only by its owner, because it holds the waitlist's emails.
 - It deletes the backups older than 7 days, as the privacy notice promises, before it takes the dump, so the deletion also happens on a night when the dump fails. Failed nights still use up the backups: after 7 failed nights in a row, none is left. Check both logs every few days with `grep FAILED /var/log/app-backup.log /var/log/app-purge.log`. It also deletes leftover `.app-backup.*` temporary files older than a day: a dump killed with `kill -9` leaves one, and it holds emails. These backups live on the same server, so they protect against mistakes, not against losing the server. A copy kept anywhere else must also be deleted after 7 days.
 
@@ -197,7 +197,7 @@ To restore a backup (this replaces everything in the database):
    ```
 
 2. In `/admin`, cancel every queued, running or paused experiment that you don't want to run again. Cancel applies to those three states. When the worker starts, it resumes them, and it pays again for the runs made after the backup.
-3. Redo the privacy deletions and rectifications that you answered after the backup's date (see "Privacy requests (ARCO)" below). Your replies from `CONTACT_EMAIL` are the record. Without this, people who asked to be deleted are back on the list.
+3. Redo the privacy deletions and rectifications that you answered after the backup's date (see "Privacy requests (ARCO)" below). Your replies from `CONTACT_EMAIL` are the record. Without this, people who asked to be deleted are back on the list and their emails are back on their ideas.
 4. Only then start the worker: `docker compose start worker`.
 
 The spending caps count only the runs that are in the database. Runs paid after the backup are gone from it, so they don't count toward that day's cap, and the real spend of that day can be above `MAX_DAILY_USD`.
@@ -260,7 +260,27 @@ DELETE FROM waitlist WHERE lower(email) = lower(:'email');
 SQL
 ```
 
-psql answers `UPDATE 1` or `DELETE 1` when it found the entry, and `UPDATE 0` or `DELETE 0` when there was none. Deleted rows stay in the backups for up to 7 more days. Reply to the person by email from the `CONTACT_EMAIL` address, within the period the LFPDPPP sets. Entries are also deleted 12 months after consent by `scripts/purge_waitlist.sh`.
+**Feedback board ideas:** the privacy notice promises to delete the email of an idea when the person asks or withdraws their consent, and to keep the idea without it. Access:
+
+```bash
+read -r -p 'Email: ' email
+docker compose exec -T db psql -U app app -v ON_ERROR_STOP=1 -v email="$email" <<'SQL'
+SELECT id, title, status, created_at FROM feedback_idea WHERE lower(email) = lower(:'email');
+SQL
+```
+
+Each idea also holds the consent text they accepted and a hash of their network address. To rectify an idea's text, edit it in `/admin/feedback`, or delete it there if it holds personal data. Cancellation, opposition or withdrawal of consent removes the email, the consent text and the hash from all their ideas:
+
+```bash
+read -r -p 'Email: ' email
+docker compose exec -T db psql -U app app -v ON_ERROR_STOP=1 -v email="$email" <<'SQL'
+UPDATE feedback_idea SET email = NULL, consent_text = NULL, ip_hash = NULL WHERE lower(email) = lower(:'email');
+SQL
+```
+
+Run it together with the waitlist deletion above. Here `UPDATE N` is the number of ideas it changed.
+
+psql answers `UPDATE 1` or `DELETE 1` when it found the entry, and `UPDATE 0` or `DELETE 0` when there was none. Deleted rows stay in the backups for up to 7 more days. Reply to the person by email from the `CONTACT_EMAIL` address, within the period the LFPDPPP sets. Entries are also deleted 12 months after consent, and the emails of ideas 12 months after they were sent, by `scripts/purge_waitlist.sh`.
 
 ## Data and licenses
 
@@ -320,7 +340,7 @@ Proyecto final de Fuentes de Datos (ITAM, otoño 2026). Es una app web que mide 
 - **Cómo correrla:** `cp .env.example .env`, poner `ADMIN_PASSWORD`, correr `docker compose up --build` y abrir http://localhost:8000. El admin está en `/admin`.
 - **Modos:** por omisión, `ENGINE_MODE=replay` repite una grabación (`data/replay/demo.jsonl` y `demo.json`) sin internet y sin gastar. `ENGINE_MODE=live` llama a la API con dos topes: `MAX_DAILY_USD=40` y `MAX_EXPERIMENT_USD=15`. Los scripts que gastan piden `--yes-spend`. Para detener una corrida en vivo: `docker compose stop worker` y luego Cancel en el admin.
 - **Arquitectura:** navegador → Caddy (solo en producción) → web (FastAPI) → Postgres. El worker de arq toma los experimentos de la cola en Redis y llama a la API de Claude o lee la grabación.
-- **Producción:** un VPS Hetzner CX22 con Ubuntu 24.04, un `.env` de producción y `docker compose --profile prod up -d --build`. Caddy obtiene por sí mismo el certificado HTTPS. Cada noche, cron corre `scripts/purge_waitlist.sh` (borra de la lista de espera los registros con más de 12 meses de consentimiento, quita el correo de las ideas del tablero enviadas hace más de 12 meses y borra las rechazadas a los 30 días) y `scripts/backup.sh` (un respaldo comprimido que se guarda 7 días).
+- **Producción:** un VPS Hetzner CX22 con Ubuntu 24.04, un `.env` de producción y `docker compose --profile prod up -d --build`. Caddy obtiene por sí mismo el certificado HTTPS. Cada noche, cron corre `scripts/purge_waitlist.sh` (borra de la lista de espera los registros con más de 12 meses de consentimiento, quita el correo, el texto de consentimiento y el hash de red de las ideas del tablero enviadas hace más de 12 meses y borra las rechazadas a los 30 días) y `scripts/backup.sh` (un respaldo comprimido que se guarda 7 días).
 - **Tablero de feedback:** en `/feedback` cualquiera propone ideas, que se publican solo cuando el operador las aprueba en `/admin/feedback`, y vota con un voto por navegador. `scripts.seed_feedback --yes` carga las 8 ideas del equipo.
 - **Privacidad:** la sección "Privacy requests (ARCO)" trae los comandos exactos para atender los derechos ARCO.
 - **Datos y licencias:** el código es MIT y nuestras mediciones son CC BY 4.0. Los títulos, URLs y fragmentos de terceros quedan excluidos.

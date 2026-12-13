@@ -281,9 +281,11 @@ async def test_privacy_names_the_law_the_rights_and_the_data():
 PRIVACY_SENTENCES = (
     "The public pages set no cookies and use no analytics or tracking. The admin area uses one session cookie "
     "for its operator.",
-    "We do not sell or share your data with third parties. It is stored on a server we rent from a hosting "
-    "provider, which may be outside Mexico and only stores it on our behalf.",
-    "to contact you about this product, and the hashed IP address is used only to limit repeated sign-ups",
+    "We do not sell or share your data with third parties. It is stored outside Mexico, on the server we rent from "
+    "Hetzner in Helsinki, Finland (see \"Where your data is stored\" above). Hetzner only stores it on our behalf.",
+    "a hashed IP address (we do not store the address itself), which we use to limit repeated sign-ups.",
+    "We use your email to contact you about this product. We use the hashed IP address to limit repeated sign-ups "
+    "and, on the feedback board, repeated ideas, votes and spam checks, and to count a vote sent without JavaScript.",
     "Deleted data stays in our backups for up to 7 more days.",
     f"You can withdraw your consent at any time by writing to {CONTACT}; we then delete your entry.",
     f"To exercise your ARCO rights, write to {CONTACT} from the email you signed up with (or include it) and say "
@@ -301,6 +303,8 @@ async def test_privacy_covers_cookies_sharing_withdrawal_arco_complaints_and_cha
     text = " ".join(text.replace("</a>", "").replace(f'<a href="mailto:{CONTACT}">', "").split())
     for sentence in PRIVACY_SENTENCES:
         assert sentence in text, sentence
+    # El hash de red no sirve "solo" para la lista de espera: también para los límites y el voto sin JS del tablero.
+    assert "only to limit" not in text and "may be outside Mexico" not in text
     assert "domicile" not in text.lower() and "postal" not in text.lower()
     assert r.text.count(LEGAL_COMMENT) == 1
 
@@ -309,11 +313,11 @@ async def test_privacy_covers_cookies_sharing_withdrawal_arco_complaints_and_cha
 PRIVACY_FEEDBACK_PARAGRAPHS = (
     "Feedback board. When you suggest an idea we keep your email, the idea, the consent text you accepted, and a "
     "hashed form of your network address. We use them to review the idea and to contact you about it. Approved ideas "
-    "are public without your email. We delete the email 12 months after you send the idea, or sooner if you ask; "
-    "rejected ideas are deleted after 30 days.",
+    "are public without your email. We delete the email, the consent text and the hashed address 12 months after you "
+    "send the idea, or sooner if you ask; rejected ideas are deleted after 30 days.",
     "Votes. To count one vote per browser, the page stores a random identifier in your browser's local storage. It "
     "is not a cookie, it is not linked to you, we only store a hash of it, and you can clear it from your browser at "
-    "any time.",
+    "any time. Without JavaScript, the vote is counted once per network, using a hash of your network address.",
     "Spam check. Idea submissions use a check that runs on our own server and sets no cookies.",
     "Where your data is stored. Our server is rented from Hetzner in Helsinki, Finland.",
     "Withdrawing consent. If you withdraw consent for an idea, we delete your email and keep the idea without it.",

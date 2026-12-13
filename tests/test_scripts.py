@@ -812,7 +812,8 @@ def test_seed_feedback_has_no_forbidden_words():
 
 def test_purge_script_covers_feedback():
     statements = re.findall(r'"((?:UPDATE|DELETE) [^"]+)"', (ROOT / "scripts" / "purge_waitlist.sh").read_text())
-    (clear,) = [s for s in statements if s.startswith("UPDATE feedback_idea SET email = NULL")]
+    (clear,) = [s for s in statements
+                if s.startswith("UPDATE feedback_idea SET email = NULL, consent_text = NULL, ip_hash = NULL ")]
     (rejected,) = [s for s in statements if s.startswith("DELETE FROM feedback_idea WHERE status = 'rejected'")]
-    assert "created_at < now() - interval '12 months'" in clear
+    assert "WHERE (email IS NOT NULL OR ip_hash IS NOT NULL) AND created_at < now() - interval '12 months'" in clear
     assert "created_at < now() - interval '30 days'" in rejected

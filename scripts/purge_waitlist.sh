@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Deletes the waitlist entries whose consent is more than 12 months old, as the privacy notice promises. On the
-# feedback board it also removes the email from ideas sent more than 12 months ago and deletes rejected ideas 30
-# days after they were sent.
+# feedback board it also removes the email, the consent text and the hashed network address from ideas sent more
+# than 12 months ago (also from an idea whose email was already removed on request) and deletes rejected ideas 30
+# days after they were sent (counted from the day the idea was sent, not the day it was rejected).
 # Runs on the VPS every night from root's crontab, before the backup (see "Backups and the waitlist purge" in the
 # README):
 #   30 2 * * * /path/to/repo/scripts/purge_waitlist.sh >> /var/log/app-purge.log 2>&1
@@ -28,8 +29,8 @@ psql_c() {
 tag=$(psql_c "DELETE FROM waitlist WHERE consent_at < now() - interval '12 months'")
 echo "$(date -u '+%F %T') UTC: deleted ${tag##* } waitlist entries with consent older than 12 months"
 
-tag=$(psql_c "UPDATE feedback_idea SET email = NULL WHERE email IS NOT NULL AND created_at < now() - interval '12 months'")
-echo "$(date -u '+%F %T') UTC: removed the email from ${tag##* } feedback ideas sent more than 12 months ago"
+tag=$(psql_c "UPDATE feedback_idea SET email = NULL, consent_text = NULL, ip_hash = NULL WHERE (email IS NOT NULL OR ip_hash IS NOT NULL) AND created_at < now() - interval '12 months'")
+echo "$(date -u '+%F %T') UTC: removed the email, consent text and hashed address from ${tag##* } feedback ideas sent more than 12 months ago"
 
 # The votes go with the idea (ON DELETE CASCADE).
 tag=$(psql_c "DELETE FROM feedback_idea WHERE status = 'rejected' AND created_at < now() - interval '30 days'")

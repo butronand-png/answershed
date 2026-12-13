@@ -325,12 +325,12 @@ def test_purge_runs_psql_and_prints_how_many_rows_it_deleted(run_script):
     statements = [calls[i + 1] for i, arg in enumerate(calls) if arg == "-c"]
     assert calls == [arg for statement in statements for arg in (*PSQL, statement)]
     assert statements[0] == "DELETE FROM waitlist WHERE consent_at < now() - interval '12 months'"
-    assert [s.split(" WHERE", 1)[0] for s in statements[1:]] == ["UPDATE feedback_idea SET email = NULL",
-                                                                 "DELETE FROM feedback_idea"]
+    assert [s.split(" WHERE", 1)[0] for s in statements[1:]] == [
+        "UPDATE feedback_idea SET email = NULL, consent_text = NULL, ip_hash = NULL", "DELETE FROM feedback_idea"]
     lines = result.stdout.splitlines()
     assert len(lines) == 3 and all(re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC: ", line) for line in lines)
     assert "deleted 3 waitlist entries" in lines[0]
-    assert "removed the email from 3 feedback ideas" in lines[1] and "deleted 3 rejected feedback ideas" in lines[2]
+    assert "removed the email, consent text and hashed address from 3 feedback ideas" in lines[1] and "deleted 3 rejected feedback ideas" in lines[2]
     assert "FAILED" not in result.stdout + result.stderr
 
 
@@ -364,8 +364,9 @@ async def test_the_purge_statement_deletes_only_consents_older_than_twelve_month
 
 @pytest.mark.db
 async def test_the_feedback_purge_statements_clear_old_emails_and_delete_old_rejected_ideas(store, run_script):
-    """Las dos sentencias del tablero, tal cual, contra el esquema real: el correo se borra 12 meses después de enviar
-    la idea (la idea se queda) y las rechazadas se borran completas, con sus votos, 30 días después de enviarse."""
+    """Las dos sentencias del tablero, tal cual, contra el esquema real: el correo, el texto de consentimiento y el hash
+    de red se borran 12 meses después de enviar la idea (la idea se queda), también en una idea cuyo correo ya se
+    había borrado a pedido, y las rechazadas se borran completas, con sus votos, 30 días después de enviarse."""
     ids = {}
     for name, status in (("old", "planned"), ("recent", "planned"), ("old-pending", "pending"),
                          ("old-rejected", "rejected"), ("recent-rejected", "rejected")):
@@ -373,21 +374,26 @@ async def test_the_feedback_purge_statements_clear_old_emails_and_delete_old_rej
                                          ip_hash="h", status=status)
     await store.add_idea(title="team", body="", email=None, consent_text=None, ip_hash=None, from_team=True,
                          status="planned")
+    await store.add_idea(title="withdrawn", body="", email=None, consent_text="ok", ip_hash="h", status="planned")
     _, calls = run_script("purge_waitlist.sh", stdout="DELETE 1\n")
     clear, rejected = [calls[i + 1] for i, arg in enumerate(calls) if arg == "-c"][1:]
     async with await psycopg.AsyncConnection.connect(store.dsn, autocommit=True) as conn:
         await conn.execute("UPDATE feedback_idea SET created_at = now() - interval '13 months' "
-                           "WHERE title IN ('old', 'old-pending', 'team')")
+                           "WHERE title IN ('old', 'old-pending', 'team', 'withdrawn')")
         await conn.execute("UPDATE feedback_idea SET created_at = now() - interval '31 days' WHERE title = 'old-rejected'")
         await conn.execute("UPDATE feedback_idea SET created_at = now() - interval '29 days' "
                            "WHERE title = 'recent-rejected'")
         await conn.execute("INSERT INTO feedback_vote (idea_id, voter_hash) VALUES (%s, 'v')", (ids["old-rejected"],))
-        assert (await conn.execute(clear)).rowcount == 2  # old y old-pending; la del equipo ya no tenía correo
+        # old, old-pending y withdrawn (sin correo, pero con hash); la del equipo no tenía nada que borrar
+        assert (await conn.execute(clear)).rowcount == 3
         assert (await conn.execute(rejected)).rowcount == 1
         rows = await (await conn.execute("SELECT title, email FROM feedback_idea ORDER BY id")).fetchall()
+        kept = await (await conn.execute("SELECT title FROM feedback_idea WHERE consent_text IS NOT NULL "
+                                         "OR ip_hash IS NOT NULL ORDER BY id")).fetchall()
         votes = await (await conn.execute("SELECT COUNT(*) FROM feedback_vote")).fetchone()
     assert rows == [("old", None), ("recent", "recent@example.com"), ("old-pending", None),
-                    ("recent-rejected", "recent-rejected@example.com"), ("team", None)]
+                    ("recent-rejected", "recent-rejected@example.com"), ("team", None), ("withdrawn", None)]
+    assert kept == [("recent",), ("recent-rejected",)]
     assert votes == (0,)
 
 
@@ -431,7 +437,7 @@ def test_readme_arco_commands_pass_the_address_as_a_psql_variable_not_in_a_shell
     for statement in ("SELECT", "UPDATE", "DELETE"):
         assert re.search(rf"^{statement} .*lower\(:'email'\)", section, re.M), statement
     runs = [line for line in section.splitlines() if "<<'SQL'" in line]
-    assert len(runs) == 4 and all('-v email="$email"' in line for line in runs)
+    assert len(runs) == 6 and all('-v email="$email"' in line for line in runs)
     assert "ON_ERROR_STOP=1" in section
 
 
@@ -440,7 +446,7 @@ def test_readme_arco_sql_has_no_literal_for_the_operator_to_edit():
     rompe con `Macy's` y, con `Acme'; DELETE FROM waitlist; SELECT '`, borra la lista entera como superusuario. Todo
     valor entra por `read` y `-v nombre="$nombre"`, y el SQL solo lo cita con :'nombre'."""
     runs = _arco_runs()
-    assert len(runs) == 4  # access, company, email, delete
+    assert len(runs) == 6  # access, company, email, delete; y en el tablero, access y remove the email
     for block, command, sql in runs:
         used = set(re.findall(r":'(\w+)'", sql))
         assert used == set(re.findall(r'-v (?!ON_ERROR_STOP)(\w+)="\$\1"', command)), command
@@ -454,7 +460,7 @@ def test_readme_arco_sql_has_no_literal_for_the_operator_to_edit():
 def test_readme_address_change_does_not_fail_on_a_taken_address():
     """Si el correo nuevo ya está en la lista, el UPDATE chocaría con UNIQUE(email) y Postgres escribiría la sentencia,
     con los dos correos ya sustituidos, en el log del contenedor db. Con NOT EXISTS da UPDATE 0 y no hay error."""
-    (sql,) = [sql for _, _, sql in _arco_runs() if "SET email" in sql]
+    (sql,) = [sql for _, _, sql in _arco_runs() if "SET email = lower" in sql]
     assert " ".join(sql.split()).rstrip(";").endswith(
         "SET email = lower(:'new_email') WHERE lower(email) = lower(:'email') "
         "AND NOT EXISTS (SELECT 1 FROM waitlist WHERE lower(email) = lower(:'new_email'))")
@@ -466,7 +472,7 @@ def test_readme_address_change_does_not_fail_on_a_taken_address():
 @pytest.mark.db
 async def test_readme_address_change_updates_one_row_and_gives_zero_when_the_new_address_exists(store):
     """La sentencia del README, tal cual, contra el esquema real, con las variables de psql como parámetros."""
-    (sql,) = [sql for _, _, sql in _arco_runs() if "SET email" in sql]
+    (sql,) = [sql for _, _, sql in _arco_runs() if "SET email = lower" in sql]
     query = _as_query(sql).rstrip().rstrip(";")
     for email in ("old@example.com", "taken@example.com"):
         await store.add_waitlist(email=email, company=None, consent_text="ok", ip_hash=None)
@@ -497,6 +503,45 @@ async def test_readme_company_change_stores_the_value_as_text_and_an_empty_answe
         assert await companies() == {"ann@example.com": crafted, "bob@example.com": "Bob Co"}
         await conn.execute(query, {"email": "ann@example.com", "company": ""})
         assert await companies() == {"ann@example.com": None, "bob@example.com": "Bob Co"}
+
+
+def test_readme_arco_covers_the_feedback_board():
+    """El aviso promete borrar el correo de una idea si la persona lo pide o retira su consentimiento: el README trae
+    los comandos para ver sus ideas y quitarles el correo, y el paso 3 de la restauración los cubre."""
+    section = _arco_section()
+    assert "**Feedback board ideas:**" in section
+    sqls = [" ".join(sql.split()) for _, _, sql in _arco_runs()]
+    assert ("SELECT id, title, status, created_at FROM feedback_idea WHERE lower(email) = lower(:'email');"
+            in sqls)
+    assert ("UPDATE feedback_idea SET email = NULL, consent_text = NULL, ip_hash = NULL "
+            "WHERE lower(email) = lower(:'email');" in sqls)
+    assert "Without this, people who asked to be deleted are back on the list and their emails are back on their " \
+           "ideas." in _readme()
+
+
+@pytest.mark.db
+async def test_readme_feedback_arco_commands_find_and_clear_only_that_persons_ideas(store):
+    """Las dos sentencias del tablero del README, tal cual, contra el esquema real."""
+    runs = [sql for _, _, sql in _arco_runs() if "feedback_idea" in sql]
+    (access,) = [_as_query(sql).rstrip().rstrip(";") for sql in runs if sql.startswith("SELECT")]
+    (clear,) = [_as_query(sql).rstrip().rstrip(";") for sql in runs if sql.startswith("UPDATE")]
+    for title, email in (("one", "ann@example.com"), ("two", "ann@example.com"), ("other", "bob@example.com")):
+        await store.add_idea(title=title, body="", email=email, consent_text="ok", ip_hash="h", status="planned")
+    async with await psycopg.AsyncConnection.connect(store.dsn, autocommit=True) as conn:
+        found = await (await conn.execute(access, {"email": "ANN@example.com"})).fetchall()
+        assert [row[1] for row in found] == ["one", "two"]
+        assert (await conn.execute(clear, {"email": "Ann@Example.com"})).rowcount == 2
+        rows = await (await conn.execute("SELECT title, email, consent_text, ip_hash FROM feedback_idea "
+                                         "ORDER BY id")).fetchall()
+    assert rows == [("one", None, None, None), ("two", None, None, None), ("other", "bob@example.com", "ok", "h")]
+
+
+def test_readme_says_a_late_rejection_deletes_the_idea_the_same_night():
+    """Los 30 días de las rechazadas cuentan desde que se envió la idea, no desde que se rechazó: una idea que pasó más
+    de 30 días pendiente se borra, con sus votos, la misma noche en que se rechaza."""
+    section = _readme().split("### Backups and the waitlist purge", 1)[1].split("\nTo restore a backup", 1)[0]
+    assert ("The 30 days count from the day the idea was sent, not from the day it was rejected, so an idea rejected "
+            "more than 30 days after it was sent is deleted, with its votes, that same night.") in section
 
 
 def test_readme_says_what_the_spending_caps_cover_and_what_a_stop_pays_again():
