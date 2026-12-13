@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% block meta %}{% endblock %}
 <title>{% block title %}{{ product_name }}{% endblock %}</title>
+<link rel="icon" href="/static/brand/answershed-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 {% block head %}{% endblock %}
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="site-name" href="{% block home %}/{% endblock %}">{{ product_name }}</a>
+    <a class="site-name" href="{% block home %}/{% endblock %}"><img class="site-logo" src="/static/brand/answershed-symbol.svg" alt="" width="28" height="28">{{ product_name }}</a>
     {% block nav %}{% endblock %}
   </div>
 </header>

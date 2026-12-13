@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare v3 · Answershed</title>
+<link href="https://fonts.googleapis.com/css2?family=SUSE:wght@500;600;700&family=Funnel+Sans:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#111318; --blue:#2f54eb; --muted:#5b6070; --line:#e3e7f0; --disp:"SUSE", sans-serif; --mono:"Geist Mono", monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Funnel Sans", system-ui, sans-serif; color:var(--ink); background:#fff; font-size:16px; line-height:1.55; }
+  .bg { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+  .bg i { position:absolute; border-radius:50%; filter:blur(100px); }
+  .bg i:nth-child(1) { width:50vw; height:50vw; left:58vw; top:-18vw; background:#7f9bff; opacity:.38; }
+  .bg i:nth-child(2) { width:40vw; height:40vw; left:-12vw; top:55vh; background:#c3b5ff; opacity:.28; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 32px; }
+  h1, h2, h3, .price, .logo { font-family:var(--disp); }
+  em { font-style:normal; color:var(--blue); }
+  nav.pill { position:sticky; top:14px; z-index:40; margin:14px auto 0; width:max-content; display:flex; align-items:center; gap:18px; padding:6px 6px 6px 16px; background:rgba(255,255,255,.75); backdrop-filter:blur(14px); border:1px solid rgba(17,19,24,.1); border-radius:999px; box-shadow:0 10px 30px rgba(30,45,120,.1); }
+  .logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:17px; letter-spacing:-.02em; }
+  nav.pill a.l { font-family:var(--disp); font-weight:600; font-size:14px; color:#4b5060; text-decoration:none; }
+  nav.pill a.l.on { color:var(--ink); }
+  nav.pill .cta { font-family:var(--disp); font-weight:600; font-size:14px; background:var(--blue); color:#fff; padding:9px 15px; border-radius:999px; text-decoration:none; }
+  header.top { padding:80px 0 20px; }
+  h1 { font-weight:700; font-size:clamp(40px,5vw,72px); line-height:1.02; letter-spacing:-.02em; margin:0; max-width:980px; text-wrap:balance; }
+  .lead { font-size:19px; color:#3b3f4c; max-width:660px; margin:22px 0 0; }
+  section { padding:72px 0 0; }
+  h2 { font-weight:700; font-size:clamp(30px,3.4vw,46px); line-height:1.05; letter-spacing:-.02em; margin:0 0 14px; max-width:860px; text-wrap:balance; }
+  .sub { font-size:17px; color:#3b3f4c; max-width:680px; margin:0; }
+  .tablewrap { margin-top:28px; background:#fff; border:2px solid var(--ink); border-radius:8px; overflow:auto; }
+  table { border-collapse:collapse; width:100%; min-width:1000px; font-size:14px; }
+  th, td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tbody tr:last-child td { border-bottom:0; }
+  thead th { font-family:var(--disp); font-weight:700; font-size:15px; border-bottom:2px solid var(--ink); background:#fafbff; }
+  td:first-child { font-weight:600; white-space:nowrap; }
+  td .m { font-family:var(--mono); font-size:11px; color:var(--muted); display:block; font-weight:400; }
+  tr.us td { background:#eef2ff; } tr.us td:first-child { color:var(--blue); }
+  tr.grp td { background:#f6f7fb; font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--muted); padding:7px 14px; }
+  .pill { display:inline-block; font-family:var(--mono); font-size:11px; padding:2px 7px; border-radius:3px; border:1px solid #c9cedb; color:#4b5060; white-space:nowrap; }
+  .pill.c { border-color:var(--blue); color:var(--blue); }
+  .price { font-weight:700; font-size:17px; white-space:nowrap; }
+  .yr { font-family:var(--disp); font-weight:600; white-space:nowrap; }
+  .foot { font-size:13px; color:var(--muted); margin:12px 0 0; max-width:940px; }
+  .chart { margin-top:28px; background:#fff; border:2px solid var(--ink); border-radius:8px; padding:22px 24px 16px; }
+  .bar { display:grid; grid-template-columns:230px 1fr 110px; align-items:center; gap:14px; height:34px; font-size:14px; }
+  .bar .t { position:relative; height:14px; background:#f0f2f8; border-radius:2px; }
+  .bar .t i { position:absolute; left:0; top:0; bottom:0; background:#a9b3d9; border-radius:2px; }
+  .bar.us .t i { background:var(--blue); } .bar.us span:first-child { color:var(--blue); font-weight:600; }
+  .bar .v { text-align:right; font-family:var(--disp); font-weight:600; }
+  .note { font-size:13px; color:var(--muted); margin-top:10px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:28px; }
+  .box { background:#fff; border:2px solid var(--ink); border-radius:8px; padding:24px; box-shadow:4px 4px 0 var(--ink); }
+  .box.us { box-shadow:4px 4px 0 var(--blue); }
+  .box h3 { font-weight:700; font-size:22px; margin:0 0 8px; letter-spacing:-.01em; }
+  .box ul { margin:0; padding-left:18px; } .box li { margin:6px 0; }
+  .mx { margin-top:28px; background:#fff; border:2px solid var(--ink); border-radius:8px; overflow:auto; }
+  .mx table { min-width:1080px; }
+  .mx th, .mx td { text-align:center; padding:11px 10px; }
+  .mx th:first-child, .mx td:first-child { text-align:left; white-space:normal; width:290px; font-weight:500; }
+  .mx thead th { font-size:14px; line-height:1.15; vertical-align:bottom; }
+  .mx thead th.us, .mx td.us { background:#eef2ff; color:var(--blue); }
+  .mx tr.grp td { text-align:left; }
+  .mx td small { display:block; font-family:var(--mono); font-size:10px; color:var(--muted); font-weight:400; margin-top:2px; }
+  .y { color:var(--blue); font-weight:700; font-size:17px; } .us .y { color:var(--blue); }
+  .n { color:#c4c8d4; font-size:16px; } .p { color:#7b86b3; font-size:16px; } .q { color:#c4c8d4; }
+  .num { font-family:var(--disp); font-weight:600; }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-top:12px; }
+  .tag { position:fixed; left:14px; bottom:14px; z-index:60; background:#fff7d6; border:1px solid #e8d48a; color:#5c4a00; font:12px/1.4 system-ui,sans-serif; padding:6px 10px; border-radius:4px; max-width:560px; }
+  footer { margin-top:96px; background:var(--ink); color:#9aa0ae; } footer .wrap { padding:22px 32px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i></div>
+<div class="tag">Maqueta · Compare v3 · precios de las páginas públicas de cada empresa, vistos el 12-dic-2026 (fuentes en competencia-investigacion.md). Nuestros precios son propuesta.</div>
+
+<nav class="pill">
+  <span class="logo"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true"><g fill="#111318"><rect x="4" y="6" width="11" height="11" rx="1.5"/><rect x="34" y="6" width="11" height="11" rx="1.5"/><rect x="49" y="6" width="11" height="11" rx="1.5"/><rect x="11.5" y="20" width="11" height="11" rx="1.5"/><rect x="26.5" y="20" width="11" height="11" rx="1.5"/><rect x="41.5" y="20" width="11" height="11" rx="1.5"/><rect x="19" y="34" width="11" height="11" rx="1.5"/><rect x="34" y="34" width="11" height="11" rx="1.5"/></g><rect x="19.5" y="7.5" width="8" height="8" rx="1" fill="none" stroke="#111318" stroke-width="3"/><rect x="26.5" y="48" width="11" height="11" rx="1.5" fill="#2f54eb"/></svg>answershed</span>
+  <a class="l" href="#">How it works</a><a class="l" href="#">Report</a><a class="l on" href="#">Compare</a><a class="l" href="#">Pricing</a>
+  <a class="cta" href="#">Reserve an experiment</a>
+</nav>
+
+<header class="top"><div class="wrap">
+  <h1>Most tools <em>watch</em> AI answers. We test what <em>changes</em> them.</h1>
+  <p class="lead">Monitoring tools are good at tracking mentions across many engines over time. When you have to decide where PR and review budget goes, you need to know which source causes the recommendation. Here is how the options compare, and what each one costs in a year.</p>
+</div></header>
+
+<section style="padding-top:36px"><div class="wrap">
+  <h2>What each tool does, <em>feature by feature</em></h2>
+  <p class="sub">Monitoring tools win on coverage: more engines, more prompts, every day. We win on cause: we remove a source and measure what happens to your recommendation.</p>
+  <div class="mx tablewrap"><table><thead><tr><th>Feature</th><th class="us">Answershed</th><th>Profound</th><th>Peec AI</th><th>Otterly</th><th>Semrush</th><th>Ahrefs</th><th>AthenaHQ</th><th>Scrunch</th><th>Evertune</th><th>Avante</th><th>SearchPilot</th></tr></thead><tbody>
+<tr class="grp"><td colspan="11">WHAT WE DO THAT THEY DON'T</td></tr>
+<tr><td>Blocks third-party sources in live AI search and measures the change<small>the causal test</small></td><td class="us"><span class="y">✓</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td></tr>
+<tr><td>Placebo controls to measure noise</td><td class="us"><span class="y">✓</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td></tr>
+<tr><td>A 95% interval on the effect of each source</td><td class="us"><span class="y">✓</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td></tr>
+<tr><td>Randomized controlled test of any kind</td><td class="us"><span class="y">✓</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="y">✓</span><small>on your own pages</small></td></tr>
+<tr><td>Uncertainty shown on rates</td><td class="us"><span class="y">✓</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="y">✓</span><small>significance</small></td><td><span class="p">◐</span><small>Full only</small></td><td><span class="q">–</span></td></tr>
+<tr><td>Pay once per decision, no subscription</td><td class="us"><span class="y">✓</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="y">✓</span></td><td><span class="n">✕</span></td></tr>
+<tr class="grp"><td colspan="11">WHAT THEY DO THAT WE DON'T</td></tr>
+<tr><td>Continuous daily monitoring</td><td class="us"><span class="n">✕</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="p">◐</span><small>quoted apart</small></td><td><span class="n">✕</span></td></tr>
+<tr><td>AI engines covered</td><td class="us"><span class="num">1</span><small>Claude</small></td><td><span class="num">11</span><small>Enterprise</small></td><td><span class="num">3 of 10</span><small>26 on Ent.</small></td><td><span class="num">11</span></td><td><span class="num">2</span></td><td><span class="num">6</span></td><td><span class="num">11</span><small>Starter</small></td><td><span class="num">8</span><small>Core</small></td><td><span class="num">5–11</span></td><td><span class="num">up to 6</span></td><td><span class="q">–</span></td></tr>
+<tr><td>Hundreds of prompts tracked</td><td class="us"><span class="n">✕</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="p">◐</span></td><td><span class="q">–</span></td></tr>
+<tr><td>Share of voice against competitors</td><td class="us"><span class="n">✕</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="y">✓</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="y">✓</span></td><td><span class="q">–</span></td></tr>
+<tr><td>Content recommendations or optimization</td><td class="us"><span class="n">✕</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="y">✓</span></td><td><span class="y">✓</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td></tr>
+<tr><td>Prompt volume estimates</td><td class="us"><span class="n">✕</span></td><td><span class="y">✓</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="p">◐</span><small>est. impressions</small></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td><td><span class="q">–</span></td></tr>
+<tr><td>Free plan or free trial</td><td class="us"><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="y">✓</span></td><td><span class="n">✕</span></td><td><span class="p">◐</span><small>free checker</small></td><td><span class="y">✓</span></td><td><span class="y">✓</span><small>7 days</small></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td><td><span class="n">✕</span></td></tr>
+<tr class="grp"><td colspan="11">PRICE</td></tr>
+<tr><td>Entry price</td><td class="us"><span class="num">$190</span><small>one-time</small></td><td><span class="num">Custom</span></td><td><span class="num">$95/mo</span></td><td><span class="num">€29/mo</span></td><td><span class="num">$99/mo</span></td><td><span class="num">$199/mo</span></td><td><span class="num">Free</span><small>$295/mo w/ Claude</small></td><td><span class="num">$250/mo</span></td><td><span class="num">$60/mo</span></td><td><span class="num">$500</span><small>one-time</small></td><td><span class="num">$37.5K/yr</span></td></tr>
+  </tbody></table></div>
+  <div class="legend"><span><span class="y">✓</span> Offered</span><span><span class="p">◐</span> Partial or top plan only</span><span><span class="n">✕</span> Not offered on public pages</span><span><span class="q">–</span> Not shown publicly, may exist in the product</span><span>Checked on each vendor's public site, 12 Dec 2026</span></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What a year costs</h2>
+  <p class="sub">Entry plan of each tool, times twelve. One experiment from us is a single payment for a single decision.</p>
+  <div class="chart" id="chart"></div>
+  <p class="note">Monthly price × 12 at each tool's cheapest public plan that is not free. Typical plans cost more (see the table). Profound sells only custom enterprise contracts, so it isn't shown.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Side by side, <em>as of December 2026</em></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tool</th><th>Method</th><th>Uncertainty shown</th><th>Entry price</th><th>Typical plan</th><th>One year at entry</th></tr></thead>
+    <tbody>
+      <tr class="us"><td>Answershed<span class="m">source testing · today: Claude</span></td><td><span class="pill c">Randomized experiment</span><br>Blocks third-party sources, with placebo controls</td><td>95% interval on each source's effect</td><td><span class="price">$190</span><span class="m">Pilot · 3 sources</span></td><td><span class="price">$490</span><span class="m">Experiment · 10 sources</span></td><td class="yr">One-time</td></tr>
+      <tr class="grp"><td colspan="6">MONITORING SUBSCRIPTIONS</td></tr>
+      <tr><td>Peec AI</td><td><span class="pill">Monitoring</span></td><td>Not shown publicly</td><td><span class="price">$95/mo</span></td><td>$245–495/mo</td><td class="yr">$1,140</td></tr>
+      <tr><td>Otterly.AI</td><td><span class="pill">Monitoring</span></td><td>Not shown publicly</td><td><span class="price">€29/mo</span></td><td>€189–489/mo</td><td class="yr">€348</td></tr>
+      <tr><td>Semrush<span class="m">AI Visibility Toolkit</span></td><td><span class="pill">Monitoring</span></td><td>Not shown publicly</td><td><span class="price">$99/mo</span><span class="m">25 prompts</span></td><td>$139–549/mo (Semrush One)</td><td class="yr">$1,188</td></tr>
+      <tr><td>Ahrefs<span class="m">Brand Radar</span></td><td><span class="pill">Monitoring</span></td><td>Not shown publicly</td><td><span class="price">$199/mo</span><span class="m">add-on</span></td><td>$199–699/mo</td><td class="yr">$2,388</td></tr>
+      <tr><td>Scrunch</td><td><span class="pill">Monitoring</span></td><td>Not shown publicly</td><td><span class="price">$250/mo</span></td><td>Enterprise, custom</td><td class="yr">$3,000</td></tr>
+      <tr><td>AthenaHQ</td><td><span class="pill">Monitoring</span></td><td>Not shown publicly</td><td><span class="price">Free</span><span class="m">5 engines, no Claude</span></td><td>$295/mo</td><td class="yr">$3,540<span class="m">at Starter</span></td></tr>
+      <tr><td>Evertune</td><td><span class="pill">Monitoring</span><br>100 samples per prompt</td><td>Significance on rates</td><td><span class="price">$60/mo</span></td><td>$800/mo, billed annually</td><td class="yr">$720</td></tr>
+      <tr><td>Profound</td><td><span class="pill">Monitoring</span></td><td>Not shown publicly</td><td><span class="price">Custom</span></td><td>Enterprise only</td><td class="yr">—</td></tr>
+      <tr class="grp"><td colspan="6">ONE-OFF AUDITS AND TESTS</td></tr>
+      <tr><td>Citant</td><td><span class="pill">Audit</span></td><td>Not shown publicly</td><td><span class="price">$440</span></td><td>Pilot $7,875 · retainer from $5,000/mo</td><td class="yr">One-time</td></tr>
+      <tr><td>Avante Visibility</td><td><span class="pill">Audit</span><br>repeated runs</td><td>Confidence range on Full only</td><td><span class="price">$500</span></td><td>$1,500 · $5,000</td><td class="yr">One-time</td></tr>
+      <tr><td>SearchPilot</td><td><span class="pill c">A/B testing</span><br>on your own pages, not third-party sources</td><td>Controlled tests</td><td><span class="price">$37,500/yr</span></td><td>Annual contract</td><td class="yr">$37,500</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot">"Not shown publicly" means we didn't find it on their public pages; it may exist inside the product. Prices change often, so check each vendor's page before deciding.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>When to use them, when to use us</h2>
+  <div class="two">
+    <div class="box"><h3>Pick a monitoring tool if you need</h3>
+      <ul><li>Daily tracking across many AI engines</li><li>Share of voice against competitors over time</li><li>Hundreds of prompts, not one buying question</li><li>The lowest monthly price</li></ul></div>
+    <div class="box us"><h3>Pick Answershed if you need</h3>
+      <ul><li>To decide where PR, review or partnership budget goes next</li><li>To know which sources change the answer, beyond which ones get cited</li><li>A number with its uncertainty you can defend to your CMO</li><li>One payment per decision. Many teams use both.</li></ul></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">answershed · Methodology · Privacy · Terms</div></footer>
+
+<script>
+const D = [
+  ['Answershed Experiment (one-time)', 490, true], ['Answershed Pilot (one-time)', 190, true],
+  ['Otterly.AI (€29/mo, ≈ in USD)', 377], ['Evertune ($60/mo)', 720], ['Peec AI ($95/mo)', 1140], ['Semrush AI Toolkit ($99/mo)', 1188],
+  ['Ahrefs Brand Radar ($199/mo)', 2388], ['Scrunch ($250/mo)', 3000], ['AthenaHQ Starter ($295/mo)', 3540],
+];
+const max = 3540, chart = document.getElementById('chart');
+D.forEach(([n, v, us]) => { const r = document.createElement('div'); r.className = 'bar' + (us ? ' us' : '');
+  r.innerHTML = '<span>' + n + '</span><div class="t"><i style="width:' + (v/max*100) + '%"></i></div><span class="v">$' + v.toLocaleString('en-US') + (us ? '' : '/yr') + '</span>';
+  chart.appendChild(r); });
+</script>
+</body>
+</html>

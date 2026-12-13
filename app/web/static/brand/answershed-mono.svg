@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>answershed</title>
+  <path fill-rule="evenodd" d="M28 8 C30 6 34 6 36 8 L52 24 C54 26 56 30.5 56 33.5 L56 46 C56 49.5 53.5 52 50 52 L20 52 L11 58 C9.5 59 8 58.5 8 57 L8 33.5 C8 30.5 10 26 12 24 Z M20 22 L44 22 L44 48 L20 48 Z" fill="currentColor"/>
+  <polygon points="24 26 30 29 30 45 24 48" fill="currentColor"/>
+  <polygon points="40 48 34 45 34 29 40 26" fill="currentColor"/>
+</svg>
