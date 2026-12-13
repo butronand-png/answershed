@@ -311,7 +311,24 @@
     }, { once: true });
   }
 
+  /* El hero cabe en una pantalla: si al diagrama le tocarían menos de 260px, se muestra solo el texto (centrado) y el
+     diagrama queda completo justo debajo. En celular (900px o menos) el diagrama siempre va debajo del texto. */
+  function fitHero() {
+    var hero = document.querySelector('.home-hero'), head = hero && hero.querySelector('.home-hero-head');
+    if (!hero || !head) return;
+    function fit() {
+      if (window.innerWidth <= 900) { root.classList.remove('hero-stack'); return; }
+      var pad = parseFloat(getComputedStyle(hero).paddingTop) || 0;
+      var room = window.innerHeight - 76 - pad - head.offsetHeight - 22;
+      root.classList.toggle('hero-stack', room < 260);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
+
   var hero = null;
+  try { fitHero(); } catch (e) { /* si falla, el hero queda como está */ }
   try { ridge(); } catch (e) { /* el fondo es decoración */ }
   try { hero = heroFlow(); } catch (e) { hero = null; }
   try { story(); } catch (e) { /* el panel es decoración */ }

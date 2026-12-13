@@ -674,10 +674,13 @@ body.home .site-footer .wrap { max-width: 1180px; padding: 0 32px; }
 .ridge { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 html:not(.js) .hero-flow, html:not(.js) .story-panel { display: none; }
 
-.home-hero { min-height: calc(100vh - 76px); display: flex; flex-direction: column; padding-top: clamp(32px, 7vh, 88px); }
+/* El hero ocupa exactamente una pantalla: el texto arriba y el diagrama en el espacio que sobra. Si en una pantalla baja
+   el diagrama quedaría de menos de 260px, landing.js pone html.hero-stack: el hero muestra solo el texto, centrado, y
+   el diagrama pasa completo justo debajo. Así nunca se ve un diagrama cortado en el primer pantallazo. */
+.home-hero { position: relative; min-height: calc(100svh - 76px); display: flex; flex-direction: column; padding-top: clamp(20px, 4.5vh, 64px); }
 .home-hero-head { text-align: center; padding: 0 24px; }
 body.public .home-hero h1 {
-  font-size: clamp(2.25rem, min(6vw, 10vh), 5.5rem); line-height: 1.02; letter-spacing: -.02em;
+  font-size: clamp(2.25rem, min(5.6vw, 8.5vh), 5.25rem); line-height: 1.02; letter-spacing: -.02em;
   max-width: 1120px; margin: 0 auto; overflow-wrap: normal;
 }
 .hero-sub {
@@ -690,7 +693,9 @@ body.public .home-hero h1 {
 /* Los flujos (canvas de landing.js) */
 .flowbox { position: relative; }
 .flowbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero-flow { position: relative; flex: 1; min-height: 360px; margin-top: 22px; }
+.hero-flow { position: relative; flex: 1; min-height: 0; margin-top: clamp(10px, 2vh, 22px); }
+.hero-stack .home-hero { justify-content: center; padding-bottom: clamp(20px, 4.5vh, 64px); margin-bottom: 420px; }
+.hero-stack .hero-flow { position: absolute; left: 0; right: 0; top: 100%; height: 420px; margin: 0; }
 .hero-flow .flowbox { position: absolute; inset: 0; }
 .flow-src {
   position: absolute; left: max(16px, calc((100vw - 1320px) / 2)); transform: translateY(-50%);

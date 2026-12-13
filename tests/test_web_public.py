@@ -205,6 +205,18 @@ async def test_no_old_logo_anywhere():
     assert SYMBOL_PATH in js or "/static/brand/answershed-symbol.svg" in js
 
 
+async def test_hero_fits_one_screen():
+    # El hero ocupa una pantalla: el diagrama toma el espacio que sobra y, si no le alcanzan 260px, se muestra solo el
+    # texto y el diagrama pasa completo debajo (html.hero-stack). Nunca un diagrama cortado en el primer pantallazo.
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+        js = (await c.get("/static/landing.js")).text
+    assert "min-height: 360px" not in css
+    assert ".hero-stack .hero-flow { position: absolute;" in css
+    assert ".hero-stack .home-hero { justify-content: center;" in css
+    assert "classList.toggle('hero-stack', room < 260)" in js
+
+
 async def test_landing_js_only_on_home():
     async with _client(_app()) as c:
         home = (await c.get("/")).text
