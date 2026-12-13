@@ -650,7 +650,7 @@ async def test_dump_and_import_roundtrip(store):
     dump = await store.dump_experiment(eid)
     assert set(dump) == {"public_token", "query", "brand", "brand_aliases", "competitors", "sources", "notes",
                          "engine_mode", "model", "tool_version", "est_cost_usd", "report", "is_public",
-                         "public_study", "created_at", "finished_at"}
+                         "public_study", "search_country", "created_at", "finished_at"}
     assert dump["public_study"] is True
     assert dump["est_cost_usd"] == pytest.approx(9.417) and isinstance(dump["created_at"], str)
     assert isinstance(dump["finished_at"], str)

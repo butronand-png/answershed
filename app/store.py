@@ -6,6 +6,7 @@ Todos los métodos son `async`. Las filas salen como `dict`; los NUMERIC salen c
 from __future__ import annotations
 
 import math
+import re
 import secrets
 from collections.abc import AsyncIterator, Iterable, Sequence
 from contextlib import asynccontextmanager
@@ -46,11 +47,11 @@ def is_cancelled(exp: dict) -> bool:
 
 _EXPERIMENT_COLS = """id, public_token, query, brand, brand_aliases, competitors, sources, notes,
     status, phase, engine_mode, model, tool_version, est_cost_usd::float8 AS est_cost_usd,
-    is_public, public_study, report, error, created_at, finished_at"""
+    is_public, public_study, search_country, report, error, created_at, finished_at"""
 # Sin `report` (pesado): la lista no lo necesita.
 _EXPERIMENT_LIST_COLS = """id, public_token, query, brand, brand_aliases, competitors, sources, notes,
     status, phase, engine_mode, model, tool_version, est_cost_usd::float8 AS est_cost_usd,
-    is_public, public_study, error, created_at, finished_at"""
+    is_public, public_study, search_country, error, created_at, finished_at"""
 
 _RUN_ORDER = "ORDER BY a.id, r.idx"
 
@@ -84,6 +85,9 @@ def _jsonb(value: Any) -> Jsonb | None:
 DUMP_KEYS = ("public_token", "query", "brand", "brand_aliases", "competitors", "sources", "notes", "engine_mode",
              "model", "tool_version", "est_cost_usd", "report", "is_public", "public_study", "created_at",
              "finished_at")
+# Opcional en un volcado: uno de antes no la trae y se importa con NULL ("not set"), como corrió.
+OPTIONAL_DUMP_KEYS = ("search_country",)
+_COUNTRY_CODE = re.compile(r"[A-Z]{2}")
 
 
 def validate_dump(dump: Any) -> None:
@@ -115,6 +119,9 @@ def validate_dump(dump: Any) -> None:
                 datetime.fromisoformat(dump[key])
             except (TypeError, ValueError):
                 raise ValueError(f"dump key {key!r} is not an ISO date") from None
+    country = dump.get("search_country")
+    if country is not None and not (isinstance(country, str) and _COUNTRY_CODE.fullmatch(country)):
+        raise ValueError("dump key 'search_country' must be null or a two-letter country code")
 
 
 SCHEMA_LOCK_KEYS = (7301, 1)  # dos int4 para pg_advisory_xact_lock(int4, int4)
@@ -165,16 +172,17 @@ class Store:
         self, *, query: str, brand: str | None, brand_aliases: list[str] | None,
         competitors: list[str] | None, sources: list[str] | None, engine_mode: str, model: str,
         tool_version: str, est_cost_usd: float | None, public_study: bool = False,
+        search_country: str | None = None,
     ) -> tuple[int, str]:
         """`public_study` solo lo pone `scripts/create_study.py`: sin él, el experimento nunca sale en el estudio
-        público (R90)."""
+        público (R90). `search_country` llega ya validado (`app.countries`); None = sin user_location."""
         token = secrets.token_urlsafe(16)
         row = await self._fetchone(
             """INSERT INTO experiment (public_token, query, brand, brand_aliases, competitors, sources,
-                                       engine_mode, model, tool_version, est_cost_usd, public_study)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                                       engine_mode, model, tool_version, est_cost_usd, public_study, search_country)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
             (token, query, brand, Jsonb(brand_aliases or []), Jsonb(competitors or []),
-             Jsonb(sources or []), engine_mode, model, tool_version, est_cost_usd, public_study),
+             Jsonb(sources or []), engine_mode, model, tool_version, est_cost_usd, public_study, search_country),
         )
         assert row is not None
         return row["id"], token
@@ -406,7 +414,7 @@ class Store:
             raise ValueError(f"experiment {id} is not done (status {e['status']!r})")
         if e["report"] is None:
             raise ValueError(f"experiment {id} has no report")
-        dump = {k: e[k] for k in DUMP_KEYS}
+        dump = {k: e[k] for k in DUMP_KEYS + OPTIONAL_DUMP_KEYS}
         for k in ("created_at", "finished_at"):
             dump[k] = e[k].isoformat() if e[k] is not None else None
         return dump
@@ -417,13 +425,13 @@ class Store:
         row = await self._fetchone(
             """INSERT INTO experiment (public_token, query, brand, brand_aliases, competitors, sources, notes,
                                        status, phase, engine_mode, model, tool_version, est_cost_usd, is_public,
-                                       public_study, report, created_at, finished_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, 'done', 'report', %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                       public_study, search_country, report, created_at, finished_at)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, 'done', 'report', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                ON CONFLICT (public_token) DO NOTHING RETURNING id""",
             (dump["public_token"], dump["query"], dump["brand"], Jsonb(dump["brand_aliases"]),
              Jsonb(dump["competitors"]), Jsonb(dump["sources"]), Jsonb(dump["notes"]), dump["engine_mode"],
              dump["model"], dump["tool_version"], dump["est_cost_usd"], dump["is_public"], dump["public_study"],
-             Jsonb(_json_safe(dump["report"])), datetime.fromisoformat(dump["created_at"]),
+             dump.get("search_country"), Jsonb(_json_safe(dump["report"])), datetime.fromisoformat(dump["created_at"]),
              datetime.fromisoformat(dump["finished_at"]) if dump["finished_at"] else None),
         )
         return row is not None

@@ -59,7 +59,8 @@ async def create_and_enqueue(store: Store, queue: Queue, settings: Settings, inp
     exp_id, token = await store.create_experiment(
         query=inputs.query, brand=inputs.brand, brand_aliases=inputs.brand_aliases, competitors=inputs.competitors,
         sources=inputs.sources, engine_mode=settings.engine_mode, model=settings.engine_model,
-        tool_version=settings.search_tool_version, est_cost_usd=inputs.est_cost_usd, public_study=public_study)
+        tool_version=settings.search_tool_version, est_cost_usd=inputs.est_cost_usd, public_study=public_study,
+        search_country=inputs.search_country)
     # Antes de encolar: en replay, la demo repite sus brazos grabados aunque la pila de dominios haya crecido.
     recorded = await apply_recorded_arms(store, exp_id, query=inputs.query, sources=inputs.sources, settings=settings)
     await queue.enqueue_experiment(exp_id)

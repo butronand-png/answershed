@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
+from app.countries import search_location
 from app.extract import AliasMap
 from app.report import LABEL_MOVES, LABEL_POSSIBLE, pct
 from app.study import is_study
@@ -38,7 +39,8 @@ async def report_page(request: Request, token: str) -> Response:
     """El reporte si el experimento terminó; si no, solo su avance (R53: con error, que se detuvo)."""
     exp = await _experiment_or_404(request, token)
     progress = await store_of(request).progress(exp["id"])
-    context: dict[str, Any] = {"exp": exp, "progress": progress, "report": None}
+    context: dict[str, Any] = {"exp": exp, "progress": progress, "report": None,
+                               "search_location": search_location(exp["search_country"])}
     if exp["status"] == "done":
         if not exp["report"]:
             raise HTTPException(404, "Report not found")  # terminado sin reporte: no hay nada que mostrar

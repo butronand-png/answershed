@@ -11,6 +11,7 @@ from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel
 
 from app.config import Settings
+from app.countries import DEFAULT_SEARCH_COUNTRY, SEARCH_COUNTRIES, search_location
 from app.demo import load_demo
 from app.inputs import ExperimentInputs, validate_experiment_inputs
 from app.pricing import estimate_experiment_runs
@@ -93,12 +94,14 @@ class ExperimentForm(BaseModel):
     aliases: str = ""
     competitors: str = ""
     sources: str = ""
+    country: str = DEFAULT_SEARCH_COUNTRY  # el <select> siempre manda uno; sin el campo, el de siempre
     confirm_spend: str = ""  # la casilla del modo live; el navegador la manda solo marcada
 
 
 def _validate(settings: Settings, form: ExperimentForm) -> ExperimentInputs:
     return validate_experiment_inputs(query=form.query, brand=form.brand, aliases_text=form.aliases,
-                                      competitors_text=form.competitors, sources_text=form.sources, settings=settings)
+                                      competitors_text=form.competitors, sources_text=form.sources, settings=settings,
+                                      country=form.country)
 
 
 def _estimate_context(settings: Settings, form: ExperimentForm | None) -> dict[str, Any]:
@@ -141,7 +144,7 @@ async def _new_page(request: Request, form: ExperimentForm, *, estimate_form: Ex
     settings = settings_of(request)
     return await _page(request, "admin/new.html",
                        {"form": form, "form_id": form_id or secrets.token_urlsafe(16), "error": error,
-                        "demo_available": _recorded_demo(settings) is not None,
+                        "demo_available": _recorded_demo(settings) is not None, "countries": SEARCH_COUNTRIES,
                         **_estimate_context(settings, estimate_form)}, status_code=status_code)
 
 
@@ -154,11 +157,11 @@ async def _experiment_or_404(request: Request, exp_id: int) -> dict:
 
 async def _status_context(request: Request, exp: dict) -> dict[str, Any]:
     """Lo que necesitan `_progress.html` y la página del experimento: avance, si sigue consultando, qué acciones caben
-    en el estado y si se puede listar en el estudio (R90)."""
+    en el estado, si se puede listar en el estudio (R90) y desde qué país busca."""
     status = exp["status"]
     return {"exp": exp, "progress": await store_of(request).progress(exp["id"]), "polling": status not in STOPPED,
             "can_resume": status in RESUMABLE, "can_cancel": status in CANCELLABLE,
-            "can_list": is_publishable(exp)}
+            "can_list": is_publishable(exp), "search_location": search_location(exp["search_country"])}
 
 
 def _back_to(exp_id: int) -> RedirectResponse:

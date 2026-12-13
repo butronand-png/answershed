@@ -1,11 +1,12 @@
 """Crea un experimento y lo encola para el worker. En modo `live` gasta dinero.
 
 Uso: uv run python -m scripts.launch --query Q [--brand B] [--aliases "a, b"] [--competitor C]...
-                                     [--source S]... [--yes-spend] [--base-url http://localhost:8000]
+                                     [--source S]... [--country US] [--yes-spend] [--base-url http://localhost:8000]
 
 Valida las entradas con las mismas reglas del formulario web. En modo `live` (ENGINE_MODE=live) sin
 --yes-spend solo imprime la estimación y sale con 1: no abre la base ni la cola. Si no hay marca ni
-fuentes, es modo estudio. Imprime el modo y la estimación antes de crear el experimento, y luego su id y la URL
+fuentes, es modo estudio. --country es el país desde el que busca cada corrida (por omisión US; solo los de
+`app.countries`). Imprime el modo y la estimación antes de crear el experimento, y luego su id y la URL
 del reporte.
 
 En modo `replay`, si `demo.json` (junto a REPLAY_PATH) trae brazos y la misma pregunta y fuentes, crea esos
@@ -22,6 +23,7 @@ from arq import create_pool
 from arq.connections import RedisSettings
 
 from app.config import Settings, get_settings
+from app.countries import DEFAULT_SEARCH_COUNTRY, country_arg, search_location
 from app.demo import demo_path
 from app.inputs import ExperimentInputs, validate_experiment_inputs
 from app.queue import ArqQueue, create_and_enqueue
@@ -73,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--aliases", default="", help='alias de la marca separados por comas: "a, b"')
     ap.add_argument("--competitor", action="append", default=[], help="se puede repetir")
     ap.add_argument("--source", action="append", default=[], help="dominio o dominio/ruta; se puede repetir")
+    ap.add_argument("--country", type=country_arg, default=DEFAULT_SEARCH_COUNTRY,
+                    help="país de búsqueda, código ISO de dos letras (US, MX, ...); por omisión US")
     ap.add_argument("--yes-spend", action="store_true", help="confirma el gasto en modo live")
     ap.add_argument("--base-url", default="http://localhost:8000")
     args = ap.parse_args(argv)
@@ -81,7 +85,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         inputs = validate_experiment_inputs(
             query=args.query, brand=args.brand, aliases_text=args.aliases,
-            competitors_text="\n".join(args.competitor), sources_text="\n".join(args.source), settings=settings)
+            competitors_text="\n".join(args.competitor), sources_text="\n".join(args.source), settings=settings,
+            country=args.country)
     except ValueError as e:
         print(e)
         return 1
@@ -94,6 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Mode: {settings.engine_mode}. Estimated cost: {inputs.est_cost_usd:.2f} USD.", flush=True)
     exp_id, url, recorded = asyncio.run(_launch_main(settings, inputs, args.base_url))
     print(f"Experiment {exp_id} queued.\nReport: {url}")
+    print(f"Search country: {search_location(inputs.search_country)}.")
     if settings.engine_mode == "replay":
         demo = demo_path(settings)
         print(f"Using the arms recorded in {demo}." if recorded else

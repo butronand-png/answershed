@@ -70,14 +70,15 @@ async def _fail(store, budget: _Budget, key: str, error: str, cost: float) -> No
         raise
 
 
-async def _run_one(run: dict, *, query: str, store, engine, extractor, limiter, budget: _Budget,
-                   charges: bool) -> None:
+async def _run_one(run: dict, *, query: str, country: str | None, store, engine, extractor, limiter,
+                   budget: _Budget, charges: bool) -> None:
     key = run["key"]
     actual = 0.0  # lo ya pagado por esta corrida; reemplaza a la reserva al terminar
     try:
         await limiter.acquire()
         try:
-            result = await engine.run(RunRequest(query, run["code"], run["idx"], tuple(run["blocked"]), run["search"]))
+            result = await engine.run(RunRequest(query, run["code"], run["idx"], tuple(run["blocked"]), run["search"],
+                                                 country))
         except ReplayMiss:
             await _fail(store, budget, key, "not in replay recording", 0.0)
             return
@@ -115,8 +116,8 @@ async def _pass(exp_id: int, salt: str, kinds: tuple[str, ...], *, exp: dict, st
         async with sem:
             if budget.stopped or (charges and not budget.try_reserve()):
                 return
-            await _run_one(run, query=exp["query"], store=store, engine=engine, extractor=extractor,
-                           limiter=limiter, budget=budget, charges=charges)
+            await _run_one(run, query=exp["query"], country=exp.get("search_country"), store=store, engine=engine,
+                           extractor=extractor, limiter=limiter, budget=budget, charges=charges)
 
     outcomes = await asyncio.gather(*(task(r) for r in pending), return_exceptions=True)
     failures = [o for o in outcomes if isinstance(o, BaseException)]
