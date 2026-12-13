@@ -1143,3 +1143,61 @@ async def test_why_page_adds_no_copy_beyond_copy_why():
         main = _main((await c.get("/why-answershed")).text)
     text = _text(main)
     assert "See every feature and price side by side" not in text and "Full comparison" not in text
+
+
+async def test_sample_report_zero_tick_sits_on_the_zero_line():
+    """El «0» del eje va en left:50%, igual que la línea punteada de `.rep-track::before`, no repartido con space-between."""
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+    ticks = _rule(css, ".rep-ticks")
+    assert "position: relative" in ticks and "space-between" not in ticks
+    assert "position: absolute" in _rule(css, ".rep-ticks > span")
+    assert "left: 0" in _rule(css, ".rep-ticks > span:nth-child(1)")
+    middle = _rule(css, ".rep-ticks > span:nth-child(2)")
+    assert "left: 50%" in middle and "translateX(-50%)" in middle
+    assert "right: 0" in _rule(css, ".rep-ticks > span:nth-child(3)")
+    assert "left: 50%" in _rule(css, ".rep-track::before")
+
+
+async def test_home_table_says_it_scrolls_on_narrow_screens():
+    """La tabla corta de la portada avisa que se desliza, como /compare; el aviso sólo aparece cuando la tabla no cabe."""
+    async with _client(_app()) as c:
+        home = (await c.get("/")).text
+        css = (await c.get("/static/style.css")).text
+    assert re.search(r'<p class="cmp-scroll-hint home-scroll-hint" aria-hidden="true">Swipe sideways to see prices →</p>\s*'
+                     r'<div class="table-scroll home-table">', home)
+    wide = _css_block(css, "@media (min-width: 800px)")
+    assert "display: none" in _rule(wide, ".home-scroll-hint")
+
+
+async def test_story_steps_stay_readable_when_not_active():
+    """Los pasos inactivos de «How it works» no bajan de AA: cambian de color (muted, 6.3:1), no de opacidad."""
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+    plain = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for sels, body in re.findall(r"([^{}]+){([^{}]*)}", plain):
+        if ".step" in sels and ".story" in sels:
+            assert "opacity" not in body, sels
+    wide = _css_block(css, "@media (min-width: 901px)")
+    for tag in ("h3", "p"):
+        assert "color: var(--muted)" in _rule(wide, f".story-live .step:not(.on) {tag}")
+    assert "color: #6874a8" in _rule(wide, ".story-live .step:not(.on) .step-n")
+
+
+async def test_focus_ring_is_opaque_enough():
+    """El anillo de foco global es azul sólido (5.9:1 sobre blanco), no un halo translúcido de ~2:1."""
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+    ring = _rule(css, "a:focus-visible")
+    assert "outline: 2px solid var(--blue)" in ring and "outline-offset: 3px" in ring
+    assert "rgba" not in ring
+    assert "outline-color: #aab8ff" in _rule(css, ".join :focus-visible")
+
+
+async def test_hidden_effect_card_is_hidden_from_screen_readers_too():
+    """La tarjeta de efecto oculta usa visibility:hidden (sale del árbol de accesibilidad) sin perder el fundido."""
+    async with _client(_app()) as c:
+        css = (await c.get("/static/style.css")).text
+    off = _rule(css, '.effect[data-on="false"]')
+    assert "visibility: hidden" in off and "visibility 0s .2s" in off
+    assert "visibility 0s" in _rule(css, ".effect")
