@@ -360,7 +360,7 @@ async def test_terms_say_it_is_not_affiliated_with_anthropic_in_the_body_too():
     assert r.text.count(NOT_AFFILIATED) == 2 and r.text.index(NOT_AFFILIATED) < r.text.index("</main>")
 
 
-@pytest.mark.parametrize(("n_b0", "n_sb", "n_arm"), ((60, 20, 30), (70, 25, 40)))
+@pytest.mark.parametrize(("n_b0", "n_sb", "n_arm"), ((60, 20, 30), (70, 25, 40), (200, 20, 100)))
 async def test_methodology_arm_sizes_come_from_the_settings(n_b0, n_sb, n_arm):
     async with _client(_app(n_b0=n_b0, n_sb=n_sb, n_arm=n_arm)) as c:
         r = await c.get("/methodology")
@@ -370,8 +370,8 @@ async def test_methodology_arm_sizes_come_from_the_settings(n_b0, n_sb, n_arm):
     for arm in ("SRC:<source>", "D2, D4, D8, D16", "PL:<domain>", "P16"):
         assert rows[arm] == (f"{n_arm} each" if arm != "P16" else str(n_arm)), arm
     full, study = n_b0 + n_sb + n_arm * 17, n_b0 + n_sb + n_arm * 12  # 10 fuentes o 5, más 4 dosis, 2 placebos y P16
-    assert f"With 10 sources an experiment has {full} runs." in text
-    assert f"The public study, which has no customer sources, has {study}." in text
+    assert f"With 10 sources an experiment has {full:,} runs." in text  # con separador de miles, como la portada
+    assert f"The public study, which has no customer sources, has {study:,}." in text
     assert f"With {n_arm} runs per arm" in text  # la sección de límites tampoco fija el tamaño
 
 

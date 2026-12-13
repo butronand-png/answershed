@@ -10,7 +10,7 @@
 
 <section class="card">
   <h2>Arms and runs</h2>
-  <p>Each arm is a set of repeated runs of the same question under one condition. With 10 sources an experiment has {{ runs_client }} runs. The public study, which has no customer sources, has {{ runs_study }}.</p>
+  <p>Each arm is a set of repeated runs of the same question under one condition. With 10 sources an experiment has {{ '{:,}'.format(runs_client) }} runs. The public study, which has no customer sources, has {{ '{:,}'.format(runs_study) }}.</p>
   <div class="table-wrap">
     <table>
       <thead>
