@@ -115,7 +115,7 @@ Con el token por navegador, varias personas detrás de la misma red (el salón, 
 
 ### 5.4 ALTCHA
 
-- **Endpoint:** `GET /altcha/challenge` devuelve un reto firmado con HMAC. La llave es una variable nueva `ALTCHA_HMAC_KEY` en el `.env`; si falta, se deriva de `SECRET_KEY`. El reto vence a los **5 minutos**.
+- **Endpoint:** `GET /altcha/challenge` devuelve un reto firmado con HMAC. La llave es una variable nueva `ALTCHA_HMAC_KEY` en el `.env`; si falta, se deriva de `SECRET_KEY`. El reto vence a los **20 minutos** (recomendación de la investigación de seguridad, para que no venza mientras alguien escribe).
 - **Verificación en el servidor:** firma, vencimiento y que el reto **no se haya usado antes**. Esto último se guarda en Redis con una llave `altcha:{salt}` que vence cuando vence el reto.
 - **Widget:** el JS se guarda en `app/web/static/vendor/`, como `htmx.min.js`, sin CDN.
 - **Biblioteca y versión:** las elige el builder según la documentación oficial de ALTCHA. Debe ser el widget web oficial y, si existe y está mantenida, la biblioteca oficial de Python; si no, la verificación HMAC se escribe a mano siguiendo la especificación publicada. Versión fija en `pyproject.toml` y `uv.lock`.
