@@ -556,7 +556,7 @@ async def test_a_cross_site_post_does_not_use_up_the_visitors_attempts():
 async def test_public_pages_set_no_cookies(store):
     # P5: el aviso de privacidad lo promete ("The public pages set no cookies"); solo el admin abre una sesión.
     _, token = await _done(store)
-    pages = [*PAGES, "/study", f"/r/{token}"]
+    pages = [*PAGES, "/study", "/feedback", f"/r/{token}"]
     async with _client(_app(store=store)) as c:
         responses = [await c.get(path) for path in pages]
         assert c.cookies == {}

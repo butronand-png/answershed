@@ -1,0 +1,11 @@
+{# Una idea del tablero: recibe `idea` y `voted`. El texto sale escapado (autoescape) y nunca como enlace. #}
+<article class="card idea" id="idea-{{ idea.id }}">
+  <div class="idea-votes{% if voted %} voted{% endif %}">
+    <span aria-hidden="true">▲</span> <span class="idea-count">{{ idea.votes }}</span><span class="visually-hidden"> {{ 'vote' if idea.votes == 1 else 'votes' }}</span>
+  </div>
+  <div class="idea-main">
+    <h3 class="idea-title">{{ idea.title }}</h3>
+    <p class="idea-meta"><span class="status idea-status-{{ idea.status }}">{{ idea_status_labels[idea.status] }}</span>{% if idea.from_team %} <span class="idea-team">From the team</span>{% endif %}</p>
+    {% if idea.body %}<p class="idea-body">{{ idea.body }}</p>{% endif %}
+  </div>
+</article>

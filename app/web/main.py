@@ -3,8 +3,8 @@
 `create_app` recibe el Store, la cola y el contador de intentos ya hechos (las pruebas los inyectan). Lo que
 no viene inyectado lo abre el lifespan: el Store de Postgres y un pool de arq en Redis, que también lleva el
 contador de intentos por IP. Las rutas viven en un módulo por área (el admin en `app.web.admin`, el reporte del
-cliente en `app.web.report`, el sitio público en `app.web.public`, el estudio en `app.web.study` y el captcha del
-tablero de feedback en `app.web.altcha`) y comparten los ayudantes de `app.web.common`.
+cliente en `app.web.report`, el sitio público en `app.web.public`, el estudio en `app.web.study`, el tablero de
+feedback en `app.web.feedback` y su captcha en `app.web.altcha`) y comparten los ayudantes de `app.web.common`.
 """
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ from app.store import Store
 from app.web.admin import admin_router, auth_router
 from app.web.altcha import altcha_router
 from app.web.common import render
+from app.web.feedback import IDEA_STATUS_LABELS, feedback_router
 from app.web.formatting import pct_interval, pts, pts_interval, pvalue, rho, verdict
 from app.web.public import public_router
 from app.web.report import report_router
@@ -107,7 +108,7 @@ def create_app(settings: Settings | None = None, *, store: Store | None = None, 
     templates = Jinja2Templates(env=jinja2.Environment(loader=jinja2.FileSystemLoader(WEB_DIR / "templates"),
                                                        autoescape=True))
     templates.env.globals.update(product_name=settings.product_name, csrf_token=csrf_token,
-                                 status_labels=STATUS_LABELS)
+                                 status_labels=STATUS_LABELS, idea_status_labels=IDEA_STATUS_LABELS)
     # Los formatos de las cifras (R52) y de las etiquetas (R64), los mismos en el reporte, la metodología y el estudio.
     templates.env.filters.update(pct=pct, pts=pts, pts_interval=pts_interval, pct_interval=pct_interval,
                                  pvalue=pvalue, rho=rho, verdict=verdict)
@@ -132,4 +133,5 @@ def create_app(settings: Settings | None = None, *, store: Store | None = None, 
     app.include_router(public_router)
     app.include_router(study_router)
     app.include_router(altcha_router)
+    app.include_router(feedback_router)
     return app

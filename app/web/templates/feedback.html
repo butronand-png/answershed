@@ -1,0 +1,68 @@
+{% extends "public.html" %}
+{% block title %}Feedback · {{ product_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/altcha.css">
+<script src="/static/vendor/altcha.min.js" defer></script>
+<script src="/static/altcha-setup.js" defer></script>{% endblock %}
+{% block content %}
+{% macro board_url(s, st) %}/feedback?sort={{ s }}{% if st %}&amp;status={{ st }}{% endif %}{% endmacro %}
+<section class="hero">
+  <h1>Help shape {{ product_name }}</h1>
+  <p class="lead">Tell us what you'd test, or vote on what others asked for.</p>
+  <p class="muted">Votes help us decide what to build next. They aren't promises.</p>
+  <p><a class="button" href="#suggest">Suggest an idea</a></p>
+</section>
+
+<nav class="board-filters" aria-label="Sort and filter ideas">
+  <p class="board-filter">
+    <a href="{{ board_url('top', status) }}"{% if sort == 'top' %} aria-current="page"{% endif %}>Top</a> ·
+    <a href="{{ board_url('new', status) }}"{% if sort == 'new' %} aria-current="page"{% endif %}>New</a>
+  </p>
+  <p class="board-filter">
+    <a href="{{ board_url(sort, None) }}"{% if not status %} aria-current="page"{% endif %}>All</a>
+    {%- for key, label in idea_status_labels.items() %} ·
+    <a href="{{ board_url(sort, key) }}"{% if status == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {%- endfor %}
+  </p>
+</nav>
+
+<section class="ideas" aria-label="Ideas">
+{% for idea in ideas %}
+  {% with voted=false %}{% include "_feedback_idea.html" %}{% endwith %}
+{% else %}
+  <p class="card muted">Nothing here yet. Be the first to suggest one.</p>
+{% endfor %}
+</section>
+
+<section class="card" id="suggest">
+  <h2>Suggest an idea</h2>
+  {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/feedback/ideas#suggest">
+    <div class="field">
+      <label for="title">Title</label>
+      <input id="title" name="title" type="text" minlength="{{ title_min }}" maxlength="{{ title_max }}" required value="{{ title }}">
+    </div>
+    <div class="field">
+      <label for="body">Description <span class="muted">(optional)</span></label>
+      <textarea id="body" name="body" rows="4" maxlength="{{ body_max }}">{{ body }}</textarea>
+    </div>
+    <div class="field">
+      <label for="email">Work email</label>
+      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required value="{{ email }}">
+      <p class="hint">We never show it on this page.</p>
+    </div>
+    <div class="hp" aria-hidden="true">
+      <label for="leave_blank">Leave this field empty</label>
+      <input id="leave_blank" name="leave_blank" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" value="">
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" name="consent" value="yes" required> <span>{{ consent_text }}</span></label>
+      <p class="hint">André Butrón (Mexico) will use your email only to contact you about this idea. Read the <a href="/privacy">privacy notice</a>.</p>
+    </div>
+    <div class="field">
+      <altcha-widget challenge="/altcha/challenge" name="altcha"></altcha-widget>
+      <noscript><p class="alert warn">Please turn on JavaScript to send an idea. Voting works without it.</p></noscript>
+    </div>
+    <button type="submit">Send idea</button>
+  </form>
+</section>
+{% endblock %}

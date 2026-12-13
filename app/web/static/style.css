@@ -184,6 +184,30 @@ input[type="email"] {
 }
 code { font-size: .9em; overflow-wrap: anywhere; }
 
+/* Tablero de feedback: mínimo, hasta el rediseño. El texto de una idea es de quien la propuso: una palabra o una URL
+   larga se parte en cualquier punto para no desbordar la tarjeta, y los saltos de línea de la descripción se ven. */
+.board-filters { margin: 0 0 16px; }
+.board-filter { margin: 0 0 6px; }
+.board-filter a[aria-current="page"] { font-weight: 700; color: var(--ink); text-decoration: none; }
+.idea { display: flex; align-items: flex-start; gap: 16px; }
+.idea-votes {
+  flex: none; min-width: 3.5rem; text-align: center; padding: 6px 8px; border: 1px solid var(--line);
+  border-radius: 6px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.idea-votes.voted { border-color: var(--accent); color: var(--accent); }
+.idea-main { flex: 1; min-width: 0; }
+.idea-title { font-size: 1.05rem; line-height: 1.35; margin: 0 0 6px; overflow-wrap: anywhere; }
+.idea-meta { margin: 0 0 8px; font-size: .9rem; }
+.idea-team { color: var(--muted); font-weight: 600; }
+.idea-body { overflow-wrap: anywhere; white-space: pre-line; margin: 0; }
+.idea-status-planned { background: #dbe7fe; color: #1e3a8a; }
+.idea-status-in_progress { background: #fef0c7; color: #7a2e0e; }
+.idea-status-shipped { background: #dcfae6; color: #085d3a; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
 /* Impresión ("Download PDF" en el reporte): sin navegación, footer ni botones; las tarjetas no se parten entre páginas. */
 @media print {
   .site-header, .site-footer, .no-print { display: none !important; }
