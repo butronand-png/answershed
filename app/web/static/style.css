@@ -842,6 +842,10 @@ body.public .home-section h2, body.public .join h2 {
   font-family: var(--mono); font-size: .6875rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
   color: var(--blue); background: var(--tint);
 }
+/* Las dos entradas gratis (línea base y pilotos fundadores), arriba de las tarjetas. */
+.pfree { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 32px; padding: 22px 26px; border: 1px solid var(--blue); border-radius: var(--radius); background: var(--tint); }
+.pfree p { margin: 0; color: var(--body-ink); }
+.pfree strong { color: var(--ink); }
 .pguarantee { margin: 32px 0 0; max-width: 760px; color: var(--body-ink); }
 .promise { margin: 14px 0 12px; font-family: var(--disp); font-weight: 700; font-size: 1.375rem; line-height: 1.25; color: var(--ink); }
 
@@ -897,7 +901,7 @@ html.is-loading { overflow: hidden; }
   .story-panel { position: relative; top: 0; height: 380px; }
   .story-live .steps { display: grid; padding: 0; }
   .story-live .step { min-height: 0; padding-top: 0; }
-  .home-cmp, .prices { grid-template-columns: 1fr; }
+  .home-cmp, .prices, .pfree { grid-template-columns: 1fr; }
   .hero-flow { flex: none; min-height: 0; display: flex; flex-direction: column; }
   .hero-flow .flowbox { position: relative; inset: auto; height: 340px; }
   .effect { position: relative; top: auto; right: auto; width: min(320px, calc(100% - 32px)); margin: 4px auto 0; }

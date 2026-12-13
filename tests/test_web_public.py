@@ -232,6 +232,9 @@ async def test_pricing_v2_texts():
     assert "Credited in full toward an Experiment if you upgrade within 30 days of your report." in home
     assert "What if the AI doesn't read G2, or the site I pay for?" in home
     assert "A null result is a result" not in home
+    assert "Free baseline check." in home and "10 founding pilots, free." in home
+    assert "you approve the text before it goes out" in home
+    assert "Founding pilots: the first 10 companies we accept get a Pilot free" in terms
     assert "Re-test: you pay for it when it runs." in terms and "Your experiment data" in terms
     assert "Experiment data." in privacy
     assert "3 sources for $190, or 10 for $490." in why
