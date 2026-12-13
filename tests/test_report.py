@@ -31,7 +31,8 @@ def scenario():
     for src, k in (("g2.com", 4), ("capterra.com", 19), ("reddit.com", 24), ("nobody.example", 25)):
         for i in range(30):
             rs.append(run(f"SRC:{src}", "source", i, ["monday"] if i < k else [], target=src, blocked=[src, f"www.{src}"]))
-    for code, kind, k in (("PL:placebo-a.com", "placebo", 25), ("P16", "placebo_dose", 24)):
+    for code, kind, k in (("PL:placebo-a.com", "placebo", 25), ("PL:placebo-b.com", "placebo", 25),
+                          ("P16", "placebo_dose", 24)):
         for i in range(30):
             rs.append(run(code, kind, i, ["monday"] if i < k else []))
     for dose, (kh, km) in zip((2, 4, 8, 16), ((30, 25), (28, 15), (25, 10), (20, 5))):
@@ -105,7 +106,7 @@ def test_leak_and_truncation_alerts():
     rs = scenario()
     leaky = next(x for x in rs if x["code"] == "SRC:g2.com")
     leaky["results"] = [{"url": "https://www.g2.com/categories/crm", "domain": "g2.com"}]
-    for x in [x for x in rs if x["code"] == "B0"]:   # 40 de 360 corridas = 11 % > 5 %
+    for x in [x for x in rs if x["code"] == "B0"]:   # 40 de 390 corridas = 10 % > 5 %
         x["stop_reason"] = "max_tokens"
     alerts = build_report(EXP, rs, aliases=AL)["quality"]["alerts"]
     assert any("SRC:g2.com" in a for a in alerts) and any("truncated" in a for a in alerts)
@@ -504,3 +505,51 @@ def test_study_mode_has_no_rivals():
     exp = {**EXP, "brand": "hubspot", "sources": [], "competitors": []}
     r = build_report(exp, scenario(), aliases=AliasMap.for_experiment("hubspot", [], []))
     assert r["rivals"] == []
+
+
+# --- la revisión de la garantía: placebos (13 dic) ---
+
+def test_placebo_rows_carry_the_check():
+    pl = {p["arm"]: p for p in build_report(EXP, scenario(), aliases=AL)["placebos"]}
+    assert list(pl) == ["PL:placebo-a.com", "PL:placebo-b.com", "P16"]
+    assert pl["P16"]["p"] == pytest.approx(1.0) and pl["P16"]["fails"] is False  # 24 de 30 contra 33 de 40
+
+
+def test_a_placebo_that_moves_fails_the_check():
+    rs = scenario()
+    for x in rs:  # PL:placebo-a.com en 5 de 30 contra 33 de 40 en B0: un placebo no debería mover nada
+        if x["code"] == "PL:placebo-a.com":
+            x["brands"] = [{"brand": "monday", "label": "recommended", "rank": 1}] if x["idx"] < 5 else []
+    r = build_report(EXP, rs, aliases=AL)
+    pl = {p["arm"]: p for p in r["placebos"]}
+    assert pl["PL:placebo-a.com"]["fails"] is True
+    assert pl["PL:placebo-a.com"]["p"] == pytest.approx(3.61e-8, rel=1e-2)
+    assert ("Placebo check failed in PL:placebo-a.com: p < 0.001 against the baseline (it fails below 0.017). "
+            "Rerun the experiment before sending this report.") in r["quality"]["alerts"]
+    assert not any("PL:placebo-b.com" in a or "P16" in a for a in r["quality"]["alerts"])
+
+
+def test_missing_placebo_arms_are_an_alert():
+    none = [x for x in scenario() if x["kind"] not in ("placebo", "placebo_dose")]
+    assert ("No placebo arm ran, so the method check can't be done. Don't send this report."
+            in build_report(EXP, none, aliases=AL)["quality"]["alerts"])
+    two = [x for x in scenario() if x["code"] != "P16"]
+    assert ("Only 2 of 3 placebo arms ran, so the method check is incomplete."
+            in build_report(EXP, two, aliases=AL)["quality"]["alerts"])
+
+
+def test_dose_curve_starts_at_p16_when_the_doses_are_topped_up_with_its_domains():
+    rs = scenario()
+    filler = [e for i in range(16) for e in (f"x{i}.com", f"www.x{i}.com")]
+    for x in rs:
+        if x["code"] == "P16":
+            x["blocked"] = filler
+        elif x["kind"] == "dose" and x["dose"] < 16:
+            x["blocked"] = [f"top{x['dose']}.com"] + filler[:2 * (16 - x["dose"])]
+    dose = build_report(EXP, rs, aliases=AL)["dose"]
+    monday = next(s for s in dose["series"] if s["brand"] == "monday")
+    assert dose["reference"] == "P16" and (monday["points"][0]["k"], monday["points"][0]["n"]) == (24, 30)
+    # Sin relleno (experimentos de antes del 13 dic) el punto 0 sigue siendo B0.
+    old = build_report(EXP, scenario(), aliases=AL)["dose"]
+    assert old["reference"] == "B0" and old["series"][0]["brand"] == "monday"
+    assert old["series"][0]["points"][0]["k"] == 33

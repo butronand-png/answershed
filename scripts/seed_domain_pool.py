@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 from app.config import get_settings
-from app.domains import registrable_domain
+from app.domains import read_pool_file, registrable_domain
 from app.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,11 +34,6 @@ def domains_from_day1(path: Path | str) -> list[str]:
                 if domain:
                     found.add(domain)
     return sorted(found)
-
-
-def read_pool_file(path: Path | str) -> list[str]:
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
-    return sorted({d for d in (registrable_domain(line) for line in lines if line.strip()) if d})
 
 
 async def seed(store: Store, path: Path | str) -> int:

@@ -369,6 +369,30 @@ async def test_methodology_arm_sizes_come_from_the_settings(n_b0, n_sb, n_arm):
     assert f"With {n_arm} runs per arm" in text  # la sección de límites tampoco fija el tamaño
 
 
+async def test_methodology_explains_the_control_block_and_the_dose_reference():
+    # 13 dic: mandar una lista de bloqueo cambia la respuesta aunque nada de la lista salga en la búsqueda.
+    async with _client(_app()) as c:
+        r = await c.get("/methodology")
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", "", r.text)).split())
+    rows = dict(re.findall(r'<tr><th scope="row">(.*?)</th><td>(.*?)</td>', html.unescape(r.text)))
+    assert rows["B0"] == "Only example.com, a reserved domain that never appears in search results; web search on. The baseline."
+    assert "unblocked baseline" not in text
+    for needle in (
+        "Why the baseline blocks example.com: in a test on 13 December 2026, sending a block list changed Claude's "
+        "answers even when nothing on the list was retrieved. Claude mentioned the brand we were testing in 3 of 40 "
+        "answers with no block list and in 20 of 40 when the list held only example.com. So every arm with web search "
+        "sends a block list, and the arms differ only in what the list holds.",
+        "Each is topped up with P16 domains, so every point of the curve blocks 16 domains.",
+        "If the domains seen in earlier experiments run short, placebo domains come from a fixed reserve list.",
+        "The dose curve shows the rate with 0, 2, 4, 8 and 16 of the most-retrieved domains blocked, with Wilson "
+        "intervals, and a Cochran-Armitage test for a trend. At 0 the curve blocks only the 16 placebo domains (P16). "
+        "Reports made before 13 December 2026 used B0 as the 0 point.",
+        "A report with fewer than three placebo arms, or with a placebo that fails, shows an alert, and we rerun the "
+        "experiment before we send it.",
+    ):
+        assert needle in text, needle
+
+
 async def test_methodology_says_how_retrieval_ties_placebos_labels_and_power_work():
     async with _client(_app()) as c:
         r = await c.get("/methodology")

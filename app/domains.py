@@ -8,6 +8,7 @@ import ipaddress
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import tldextract
@@ -124,6 +125,12 @@ def parse_sources(text: str, limit: int = 10) -> list[Source]:
     if len(sources) > limit:
         raise ValueError(f"Too many sources: the limit is {limit}, got {len(sources)}.")
     return sources
+
+
+def read_pool_file(path: str | Path) -> list[str]:
+    """Los dominios registrables de un archivo de un dominio por línea (data/domain_pool.txt), sin repetir y en orden."""
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    return sorted({d for d in (registrable_domain(line) for line in lines if line.strip()) if d})
 
 
 def block_entries(src: Source) -> list[str]:

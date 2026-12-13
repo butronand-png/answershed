@@ -4,7 +4,7 @@ import json
 import pytest
 
 import scripts.export_replay as export_mod
-from app.arms import baseline_arms
+from app.arms import CONTROL_BLOCK, baseline_arms
 from app.config import Settings
 from app.engine import ReplayEngine, RunRequest, RunResult
 from app.pricing import Usage
@@ -54,7 +54,8 @@ async def test_export_replay_roundtrip(store, exp, tmp_path):
     assert json.loads((tmp_path / "demo.json").read_text(encoding="utf-8")) == {
         "query": "best crm?", "brand": "monday", "brand_aliases": ["monday.com"],
         "competitors": ["HubSpot"], "sources": ["g2.com"],
-        "arms": [{"code": "B0", "kind": "baseline", "blocked": [], "target": None, "dose": 0, "search": True, "n": 3},
+        "arms": [{"code": "B0", "kind": "baseline", "blocked": list(CONTROL_BLOCK), "target": None, "dose": 0,
+                  "search": True, "n": 3},
                  {"code": "SB", "kind": "no_search", "blocked": [], "target": None, "dose": None, "search": False,
                   "n": 1}],
         "notes": ["nota"]}

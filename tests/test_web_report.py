@@ -42,7 +42,7 @@ NONE_MOVED = "None of your sources moved your recommendation rate detectably at 
 PLACEBO_INTRO = ("Placebo arms block domains Claude did not retrieve for this question, so they show ordinary "
                  "run-to-run variation.")
 PLACEBO_LINE = (f"{PLACEBO_INTRO} Your rate in them differed from the baseline by +1 pt [−18, +18] pts "
-                "(PL:placebo-a.com) and −3 pts [−22, +15] pts (P16).")
+                "(PL:placebo-a.com), +1 pt [−18, +18] pts (PL:placebo-b.com) and −3 pts [−22, +15] pts (P16).")
 ROUNDING = ("Rates and effects are rounded separately, so an effect can differ by 1 point from the gap between the "
             "rates shown.")
 SPEARMAN = ("Across the sources Claude retrieved in the baseline, retrieval frequency and effect size had a Spearman "
@@ -59,7 +59,7 @@ DOSE_DATA = re.compile(r'<script type="application/json" id="dose-data">(.*?)</s
 # Un estudio en el que ninguna fuente mueve la tasa del líder: cada brazo recomienda a hubspot casi tanto como B0
 # (38 de 40), con efectos distintos para que haya Spearman.
 STUDY_STILL = {"SRC:g2.com": 27, "SRC:reddit.com": 29, "SRC:capterra.com": 26, "SRC:nobody.example": 28,
-               "PL:placebo-a.com": 29, "P16": 28}
+               "PL:placebo-a.com": 29, "PL:placebo-b.com": 29, "P16": 28}
 
 
 def _app(store, tmp_path, **kw):
@@ -165,7 +165,7 @@ async def test_report_page_shows_the_report_in_order(store, tmp_path):
     assert r.status_code == 200 and r.headers["content-type"] == "text/html; charset=utf-8"
     page = html.unescape(r.text)
     assert "<title>Acme · best crm for agencies?</title>" in page
-    assert "Claude Haiku 5.5 via API · 360 runs · 2026-12-12" in page
+    assert "Claude Haiku 5.5 via API · 390 runs · 2026-12-12" in page
     assert '<meta name="robots" content="noindex">' in page and '<meta name="referrer" content="no-referrer">' in page
     # Las secciones en el orden del brief: encabezado, titular, marcas, fuentes (y la nota del redondeo), placebos,
     # dosis, frecuencia contra causa, calidad y avisos.
@@ -271,6 +271,31 @@ async def test_dose_curve_has_its_data_chart_and_table(store, tmp_path):
 
 
 @pytest.mark.db
+async def test_dose_curve_that_starts_at_p16_says_so(store, tmp_path):
+    # Desde el 13 dic cada D{k} se completa con los dominios de P16, que es el punto 0 de la curva.
+    runs = scenario()
+    filler = [e for i in range(16) for e in (f"x{i}.com", f"www.x{i}.com")]
+    for x in runs:
+        if x["code"] == "P16":
+            x["blocked"] = filler
+        elif x["kind"] == "dose" and x["dose"] < 16:
+            x["blocked"] = [f"top{x['dose']}.com"] + filler[:2 * (16 - x["dose"])]
+    _, token = await _done(store, runs=runs)
+    page = (await _get(store, tmp_path, f"/r/{token}")).text
+    dose = json.loads(html.unescape(DOSE_DATA.search(page).group(1)))
+    assert dose["reference"] == "P16" and dose["series"][0]["points"][0]["k"] == 24
+    assert any(row.startswith("0 (P16 placebo) 80%") for row in _rows(page))
+    assert ("Every point blocks 16 domains: the k most retrieved, topped up with domains Claude didn't retrieve. At "
+            "k = 0 it blocks only those (P16, a placebo), so every point sends a block list of the same length."
+            ) in _text(page)
+    # Un reporte guardado antes del 13 dic no trae "reference": su punto 0 sigue siendo la línea base.
+    report = build_report(EXP, scenario(), aliases=AliasMap.for_experiment(EXP["brand"], [], EXP["competitors"]))
+    del report["dose"]["reference"]
+    _, old = await _experiment(store, EXP, report=report)
+    assert any(row.startswith("0 (baseline) 83%") for row in _rows((await _get(store, tmp_path, f"/r/{old}")).text))
+
+
+@pytest.mark.db
 async def test_frequency_against_cause_and_quality(store, tmp_path):
     _, token = await _done(store)
     page = html.unescape((await _get(store, tmp_path, f"/r/{token}")).text)
@@ -328,7 +353,7 @@ async def test_a_placebo_without_ok_runs_shows_no_data(store, tmp_path):
     _, token = await _done(store, runs=runs)
     text = _text((await _get(store, tmp_path, f"/r/{token}")).text)
     assert (f"{PLACEBO_INTRO} Your rate in them differed from the baseline by +1 pt [−18, +18] pts "
-            "(PL:placebo-a.com) and no data (P16).") in text
+            "(PL:placebo-a.com), +1 pt [−18, +18] pts (PL:placebo-b.com) and no data (P16).") in text
 
 
 def test_frequency_sentence_branches_name_the_brand_in_study_mode():
@@ -443,7 +468,7 @@ async def test_study_mode_names_the_analyzed_brand(store, tmp_path):
     assert ("g2.com Retrieved in baseline: #1, in 30 of 40 runs Moves the leader's rate q < 0.001 0% −95 pts "
             "[−99, −79] pts") in _rows(page)
     assert (f"{PLACEBO_INTRO} hubspot's rate in them differed from the baseline by −95 pts [−99, −79] pts "
-            "(PL:placebo-a.com) and −95 pts [−99, −79] pts (P16).") in text
+            "(PL:placebo-a.com), −95 pts [−99, −79] pts (PL:placebo-b.com) and −95 pts [−99, −79] pts (P16).") in text
     assert ("Of the sources that moved hubspot's rate detectably, g2.com had the largest effect; it was #1 by how "
             "often Claude retrieved it in the baseline.") in text
     assert 'class="verdict verdict-moves"' in page  # la clase sigue a la etiqueta guardada
@@ -484,7 +509,7 @@ async def test_study_mode_uses_a_typed_competitor_name_and_never_says_your(store
     assert "None of the tested sources moved HubSpot's recommendation rate detectably at this sample size." in text
     assert "HubSpot Leader 95% [83%, 99%] 90% [70%, 97%]" in _rows(page)
     assert (f"{PLACEBO_INTRO} HubSpot's rate in them differed from the baseline by +2 pts [−12, +13] pts "
-            "(PL:placebo-a.com) and −2 pts [−17, +11] pts (P16).") in text
+            "(PL:placebo-a.com), +2 pts [−12, +13] pts (PL:placebo-b.com) and −2 pts [−17, +11] pts (P16).") in text
     assert ("No source moved HubSpot's rate detectably at this sample size. " + SPEARMAN.format("−0.50")) in text
     assert [(s["label"], s["role"]) for s in _dose(page)["series"]] == [("HubSpot (leader)", "leader")]
     assert "HubSpot (leader): trend" in text
@@ -596,7 +621,7 @@ async def test_live_cost_alerts_and_notes(store, tmp_path):
     note = "D16 skipped: only 4 domains retrieved in baseline"
     _, token = await _done(store, {**EXP, "notes": [note]}, runs, engine_mode="live")
     page = html.unescape((await _get(store, tmp_path, f"/r/{token}")).text)
-    assert "5.94 USD" in page and "Replay mode" not in page
+    assert "6.44 USD" in page and "Replay mode" not in page  # 390 corridas de 0.0165
     # S10 (b): una fuente puede ser una página, así que la fuga es "a domain or page that arm blocked".
     assert ("Leak in SRC:g2.com: 3% of runs retrieved a domain or page that arm blocked" in page
             and "No quality alerts." not in page)

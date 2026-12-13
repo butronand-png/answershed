@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     max_daily_usd: float = 40.0
     max_experiment_usd: float = 15.0
     replay_path: str = "data/replay/demo.jsonl"
+    domain_pool_path: str = "data/domain_pool.txt"  # reserva de placebos si el pool de la base no alcanza
 
     admin_password: str | None = None
     secret_key: str = DEFAULT_SECRET_KEY

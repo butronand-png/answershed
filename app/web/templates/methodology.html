@@ -5,7 +5,7 @@
 
 <section class="card">
   <h2>What one experiment does</h2>
-  <p>An experiment asks Claude one buying question many times with web search, and records which brands it recommends and which pages it retrieves. It then repeats the question while blocking one source at a time and compares the recommendation rate with the unblocked baseline.</p>
+  <p>An experiment asks Claude one buying question many times with web search, and records which brands it recommends and which pages it retrieves. It then repeats the question while blocking one source at a time and compares the recommendation rate with the baseline.</p>
 </section>
 
 <section class="card">
@@ -17,15 +17,16 @@
         <tr><th scope="col">Arm</th><th scope="col">What it blocks</th><th scope="col">Runs</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">B0</th><td>Nothing; web search on. The baseline.</td><td class="num">{{ n_b0 }}</td></tr>
+        <tr><th scope="row">B0</th><td>Only example.com, a reserved domain that never appears in search results; web search on. The baseline.</td><td class="num">{{ n_b0 }}</td></tr>
         <tr><th scope="row">SB</th><td>The search tool is off, so Claude answers from memory.</td><td class="num">{{ n_sb }}</td></tr>
         <tr><th scope="row">SRC:&lt;source&gt;</th><td>One source you give us, up to 10. In the public study, one arm for each of the 5 domains Claude retrieved in the most B0 runs.</td><td class="num">{{ n_arm }} each</td></tr>
-        <tr><th scope="row">D2, D4, D8, D16</th><td>The 2, 4, 8 and 16 domains Claude retrieved in the most B0 runs. These make the dose curve.</td><td class="num">{{ n_arm }} each</td></tr>
+        <tr><th scope="row">D2, D4, D8, D16</th><td>The 2, 4, 8 and 16 domains Claude retrieved in the most B0 runs. Each is topped up with P16 domains, so every point of the curve blocks 16 domains. These make the dose curve.</td><td class="num">{{ n_arm }} each</td></tr>
         <tr><th scope="row">PL:&lt;domain&gt;</th><td>A plausible domain that did not appear in B0. Two arms. A placebo for one source.</td><td class="num">{{ n_arm }} each</td></tr>
-        <tr><th scope="row">P16</th><td>16 plausible domains that did not appear in B0. A placebo for the dose curve.</td><td class="num">{{ n_arm }}</td></tr>
+        <tr><th scope="row">P16</th><td>16 plausible domains that did not appear in B0. A placebo, and the 0 point of the dose curve.</td><td class="num">{{ n_arm }}</td></tr>
       </tbody>
     </table>
   </div>
+  <p>Why the baseline blocks example.com: in a test on 13 December 2026, sending a block list changed Claude's answers even when nothing on the list was retrieved. Claude mentioned the brand we were testing in 3 of 40 answers with no block list and in 20 of 40 when the list held only example.com. So every arm with web search sends a block list, and the arms differ only in what the list holds.</p>
   <p>B0 and SB run first, and B0 decides the other arms. Inside each phase the order of the runs is shuffled.</p>
   <p>How often Claude retrieved a domain is the number of successful B0 runs with a search result from it, its subdomains included. Domains retrieved in the same number of runs are taken in alphabetical order, so in the public study a domain that was not tested may have been retrieved as often as one that was.</p>
   <p>In the public study, B0 also decides the analyzed brand, the leader: the brand Claude recommended in the most B0 runs. If several brands tie, the first name alphabetically is analyzed, and the report and the study name the others.</p>
@@ -33,7 +34,7 @@
 
 <section class="card">
   <h2>Placebos</h2>
-  <p>A placebo arm blocks domains that Claude did not retrieve for this question, so blocking them should change nothing. Its difference from the baseline is shown with a 95% interval and no label, as a reference for ordinary run-to-run variation. If a placebo differs from the baseline as much as a source does, read that source's effect with care. Before a report is sent, each placebo arm is also tested against the baseline with Fisher's exact test; a placebo fails below p = 0.017. Placebo arms run in the same phase as the source arms, so a large shift between the two phases would also show up in this check.</p>
+  <p>A placebo arm blocks domains that Claude did not retrieve for this question, so blocking them should change nothing. Its difference from the baseline is shown with a 95% interval and no label, as a reference for ordinary run-to-run variation. If a placebo differs from the baseline as much as a source does, read that source's effect with care. Before a report is sent, each placebo arm is also tested against the baseline with Fisher's exact test; a placebo fails below p = 0.017. Placebo arms run in the same phase as the source arms, so a large shift between the two phases would also show up in this check. A report with fewer than three placebo arms, or with a placebo that fails, shows an alert, and we rerun the experiment before we send it. If the domains seen in earlier experiments run short, placebo domains come from a fixed reserve list.</p>
 </section>
 
 <section class="card">
@@ -43,7 +44,7 @@
     <li><strong>The effect of a source</strong> is the rate without that source minus the rate in B0, with a Newcombe 95% interval for the difference.</li>
     <li><strong>The p-value</strong> comes from the two-sided Fisher exact test.</li>
     <li><strong>Several sources, several tests:</strong> the Benjamini-Hochberg procedure is applied across the sources of the experiment, and the result is the q-value. Placebos are not part of that family.</li>
-    <li><strong>The dose curve</strong> shows the rate at 0 (B0), 2, 4, 8 and 16 blocked domains, with Wilson intervals, and a Cochran-Armitage test for a trend. Benjamini-Hochberg is applied across the brands of the curve.</li>
+    <li><strong>The dose curve</strong> shows the rate with 0, 2, 4, 8 and 16 of the most-retrieved domains blocked, with Wilson intervals, and a Cochran-Armitage test for a trend. At 0 the curve blocks only the 16 placebo domains (P16). Reports made before 13 December 2026 used B0 as the 0 point. Benjamini-Hochberg is applied across the brands of the curve.</li>
     <li><strong>Frequency versus cause:</strong> next to its effect, each tested source is placed by the number of B0 runs that retrieved it. Its place is 1 plus the number of domains retrieved in more runs, so sources retrieved in the same number of runs share a place, marked “tied”. A source given as a page or a subdomain counts only the runs that retrieved a URL inside it, not the runs of its whole domain. A source that does not appear in B0 is marked “not retrieved in baseline”. With at least 3 tested sources retrieved in B0 and with a measured effect, we report the Spearman correlation between the number of runs and the size of the effect, with tied values given their average rank. If all those sources were retrieved in the same number of runs, or all had the same effect, there is no correlation to report.</li>
   </ul>
 </section>

@@ -19,12 +19,12 @@ The arms of one experiment:
 
 | Arm | What it blocks | Runs |
 |---|---|---|
-| B0 | Nothing; web search on. The baseline. | 60 |
+| B0 | Only example.com, a reserved domain that never appears in search results; web search on. The baseline. In a test on 13 December 2026, sending a block list changed Claude's answers even when nothing on it was retrieved, so every arm with search sends one. | 60 |
 | SB | The search tool is off, so Claude answers from memory. | 20 |
 | `SRC:<source>` | One customer source, up to 10. In study mode (no customer sources), one arm for each of the 5 domains Claude retrieved most in B0. | 30 each |
-| D2, D4, D8, D16 | The 2, 4, 8 and 16 domains Claude retrieved most in B0: the dose curve. | 30 each |
+| D2, D4, D8, D16 | The 2, 4, 8 and 16 domains Claude retrieved most in B0, each topped up with P16 domains so that every point blocks 16 domains: the dose curve. | 30 each |
 | `PL:<domain>` (2 arms) | A plausible domain that didn't appear in B0: a placebo for one source. | 30 each |
-| P16 | 16 plausible domains that didn't appear in B0: a placebo for the dose curve. | 30 |
+| P16 | 16 plausible domains that didn't appear in B0: a placebo, and the 0 point of the dose curve. | 30 |
 
 With 10 sources that is 590 runs, about 9.4 USD. In study mode it is 440 runs, about 6.9 USD. The estimates use 0.0165 USD per run with search and 0.0006 without, brand extraction included. `/methodology` explains the statistics: Wilson and Newcombe intervals, Fisher's exact test, Benjamini-Hochberg across the sources, and a Cochran-Armitage trend test for the dose curve.
 
@@ -44,7 +44,7 @@ docker compose up --build
 
 Open http://localhost:8000. The admin is at http://localhost:8000/admin. This starts Postgres, Redis, the web app and the worker, and the app applies its database schema when it starts. `ENGINE_MODE` is `replay` by default, so nothing here calls the Claude API or spends money.
 
-Placebo arms are drawn from a pool of plausible domains. Load it once, from a second terminal:
+Placebo arms are drawn from a pool of plausible domains. If the pool runs short, the pipeline tops it up from `data/domain_pool.txt` (`DOMAIN_POOL_PATH`) and leaves a note on the experiment. Load the pool once, from a second terminal:
 
 ```bash
 docker compose exec web python -m scripts.seed_domain_pool
@@ -96,7 +96,7 @@ browser ──HTTPS──▶ Caddy ──▶ web (FastAPI) ──▶ Postgres 16
 
 - **web:** FastAPI with Jinja2 templates and HTMX. It serves the public pages, the admin and the report pages, and queues experiments in Redis.
 - **worker:** arq takes one experiment at a time from the Redis queue, and a Postgres advisory lock keeps two workers from running the same experiment. The spending caps assume a single worker: the lock doesn't stop two workers from running two different experiments at once (see "Live mode and the spending caps"). Inside an experiment, runs go out concurrently: an asyncio semaphore allows `MAX_CONCURRENCY=12` at once, and a fixed one-minute window in Redis allows `RUNS_PER_MINUTE=60`.
-- **The pipeline:** B0 and SB run first. B0 decides the other arms: which domains the dose arms block, which placebo domains to use and, in study mode, the analyzed brand (B0's leader) and the 5 domains to block one at a time. The intervention arms run next. Each phase is one pass plus one retry pass. At the end the report is computed once and stored as JSON in the experiment's row. If the worker restarts, it resumes queued and running experiments without repeating finished runs or paying for them twice. Runs that were in flight when the worker stopped are run, and paid, again.
+- **The pipeline:** B0 and SB run first. B0 decides the other arms: which domains the dose arms block, which placebo domains to use and, in study mode, the analyzed brand (B0's leader) and the 5 domains to block one at a time. The intervention arms run next. Each phase is one pass plus one retry pass. At the end the report is computed once and stored as JSON in the experiment's row. The report tests each placebo arm against B0 with Fisher's exact test and shows an alert when one fails (p below 0.017) or when fewer than three placebo arms ran. If the worker restarts, it resumes queued and running experiments without repeating finished runs or paying for them twice. Runs that were in flight when the worker stopped are run, and paid, again.
 - **Search country:** each experiment pins the country its searches run from (`search_country`: the admin form's "Search country", or `--country` in `launch` and `create_study`; `US` by default), sent as the web search tool's `user_location`. The report states it; experiments created before this setting say "not set (provider default)".
 - **Postgres** is reached through psycopg 3 with plain SQL. `app/schema.sql` is idempotent and is applied at startup.
 - **Caddy** runs only with the `prod` profile. It gets the HTTPS certificate for `DOMAIN`, redirects HTTP to HTTPS, adds the security headers and limits request bodies to 1 MB.

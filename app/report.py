@@ -26,6 +26,8 @@ TRUNCATED_ALERT = 0.05
 EPS = 1e-9  # misma tolerancia que `pct`
 DIGITS = 9  # |diff| se compara redondeado: k/30 − k0/60 de signo contrario difiere a veces solo en el último bit
 NO_Q = 2  # en un empate de |diff|, una fuente sin q pierde contra cualquiera que la tenga (q <= 1)
+PLACEBO_ARMS = 3  # dos placebos de un dominio y P16
+PLACEBO_ALPHA = 0.05 / PLACEBO_ARMS  # la revisión de la garantía: un placebo falla con p < 0.017 contra B0
 
 
 def pct(x: float) -> str:
@@ -220,15 +222,29 @@ def _placebos(arms: dict[str, list[dict]], b0_ok: list[dict], target: str, alias
         k, n = _count(_ok(arm_runs), target, aliases)
         e = _effect(k, n, k0, n0)
         rows.append({"arm": code, "n": n, "rate": e["rate"], "diff": e["diff"], "diff_lo": e["diff_lo"],
-                     "diff_hi": e["diff_hi"], "leak_rate": _leak_rate(arm_runs)})
+                     "diff_hi": e["diff_hi"], "p": e["p"], "fails": e["p"] is not None and e["p"] < PLACEBO_ALPHA,
+                     "leak_rate": _leak_rate(arm_runs)})
     return rows
+
+
+def _dose_reference(arms: dict[str, list[dict]], b0_ok: list[dict]) -> tuple[str, list[dict]]:
+    """El punto 0 de la curva de dosis. Desde el 13 dic cada D{k} se completa con los dominios de P{m} hasta bloquear
+    tantos como P{m}, así que P{m} es su punto 0 y el largo de la lista no cambia entre puntos. Antes, D{k} y P{m} no
+    compartían ningún dominio y el punto 0 era B0."""
+    p_runs = next((rs for rs in arms.values() if rs[0]["kind"] == "placebo_dose"), None)
+    if p_runs:
+        filler = set(p_runs[0].get("blocked") or [])
+        if any(filler & set(rs[0].get("blocked") or []) for rs in arms.values() if rs[0]["kind"] == "dose"):
+            return p_runs[0]["code"], _ok(p_runs)
+    return "B0", b0_ok
 
 
 def _dose(arms: dict[str, list[dict]], b0_ok: list[dict], target: str, leader: str | None,
           aliases: AliasMap) -> dict:
     by_dose = {rs[0]["dose"]: _ok(rs) for rs in arms.values() if rs[0]["kind"] == "dose" and rs[0]["dose"] is not None}
     doses = [0, *sorted(by_dose)]
-    groups = [b0_ok, *(by_dose[d] for d in doses[1:])]
+    reference, zero = _dose_reference(arms, b0_ok)
+    groups = [zero, *(by_dose[d] for d in doses[1:])]
     roles = [(target, "client")] + ([(leader, "leader")] if leader and leader != target else [])
     series = []
     for brand, role in roles:
@@ -238,7 +254,7 @@ def _dose(arms: dict[str, list[dict]], b0_ok: list[dict], target: str, leader: s
         series.append({"brand": brand, "role": role, "points": points, "trend_z": float(z), "trend_p": float(p)})
     for s, q in zip(series, benjamini_hochberg([s["trend_p"] for s in series])):
         s["trend_q"] = float(q)
-    return {"doses": doses, "series": series}
+    return {"doses": doses, "reference": reference, "series": series}
 
 
 def _freq_vs_causal(sources: list[dict]) -> dict:
@@ -264,7 +280,22 @@ def _freq_vs_causal(sources: list[dict]) -> dict:
             "top_causal_freq_tied": top["freq_tied"] if top else False}
 
 
-def _quality(arms: dict[str, list[dict]], runs: list[dict]) -> dict:
+def _p_text(p: float) -> str:
+    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
+
+
+def _placebo_alerts(placebos: list[dict]) -> list[str]:
+    """La revisión de la garantía: cada placebo contra B0 con la prueba exacta de Fisher, y que estén los tres."""
+    alerts = [f"Placebo check failed in {p['arm']}: {_p_text(p['p'])} against the baseline (it fails below "
+              f"{PLACEBO_ALPHA:.3f}). Rerun the experiment before sending this report." for p in placebos if p["fails"]]
+    if not placebos:
+        alerts.append("No placebo arm ran, so the method check can't be done. Don't send this report.")
+    elif len(placebos) < PLACEBO_ARMS:
+        alerts.append(f"Only {len(placebos)} of {PLACEBO_ARMS} placebo arms ran, so the method check is incomplete.")
+    return alerts
+
+
+def _quality(arms: dict[str, list[dict]], runs: list[dict], placebos: list[dict]) -> dict:
     ok = _ok(runs)
     searching = [r for r in ok if r.get("search")]
     leaks = {code: _leak_rate(rs) for code, rs in arms.items() if any(r.get("blocked") for r in rs)}
@@ -278,6 +309,7 @@ def _quality(arms: dict[str, list[dict]], runs: list[dict]) -> dict:
             alerts.append(f"Only {k} of {len(rs)} runs succeeded in {code}")
     if truncated > TRUNCATED_ALERT:
         alerts.append(f"{pct(truncated)} of answers were truncated (max_tokens)")
+    alerts += _placebo_alerts(placebos)
     return {
         "search_rate": sum(1 for r in searching if (r.get("searches") or 0) > 0) / len(searching) if searching else 0.0,
         "leak_rate_max": float(max(leaks.values(), default=0.0)),
@@ -301,6 +333,7 @@ def build_report(exp: dict, runs: list[dict], *, aliases: AliasMap) -> dict:
     co_leaders = ties if mode == "study" and target == leader else []
     brands = _brands(exp.get("competitors") or [], target, leader, co_leaders, b0_ok, sb_ok, aliases)
     k0, _ = _count(b0_ok, target, aliases)
+    placebos = _placebos(arms, b0_ok, target, aliases)
     return {
         "query": exp["query"],
         "brand": target,
@@ -316,10 +349,10 @@ def build_report(exp: dict, runs: list[dict], *, aliases: AliasMap) -> dict:
         "brands": brands,
         "sources": sources,
         "rivals": _rivals(arms, b0_ok, exp.get("competitors") or [], target, leader, aliases) if mode == "client" else [],
-        "placebos": _placebos(arms, b0_ok, target, aliases),
+        "placebos": placebos,
         "dose": _dose(arms, b0_ok, target, leader, aliases),
         "freq_vs_causal": _freq_vs_causal(sources),
-        "quality": _quality(arms, runs),
+        "quality": _quality(arms, runs, placebos),
     }
 
 

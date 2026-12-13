@@ -2,7 +2,7 @@ import asyncio
 import psycopg
 import pytest
 from datetime import datetime, timedelta, timezone
-from app.arms import baseline_arms
+from app.arms import CONTROL_BLOCK, baseline_arms
 from app.engine import RunResult
 from app.pricing import Usage
 from app.store import CANCELLED, Store
@@ -148,7 +148,7 @@ async def test_runs_shape_and_floats(store, exp):
     assert set(rows[0]) == {"key", "idx", "status", "code", "kind", "target", "dose", "blocked", "search",
                             "text", "results", "cited", "brands", "searches", "stop_reason", "cost_usd", "error"}
     assert isinstance(rows[0]["cost_usd"], float) and rows[0]["searches"] == 1
-    assert rows[0]["blocked"] == [] and rows[0]["brands"] == [{"brand": "x"}]
+    assert rows[0]["blocked"] == list(CONTROL_BLOCK) and rows[1]["blocked"] == [] and rows[0]["brands"] == [{"brand": "x"}]
     pr = await store.pending_runs(exp, {"no_search"})
     assert set(pr[0]) == {"key", "idx", "code", "kind", "blocked", "search"} and pr[0]["search"] is False
 

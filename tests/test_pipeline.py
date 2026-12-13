@@ -2,6 +2,7 @@ import asyncio
 import dataclasses
 
 import pytest
+from app.arms import CONTROL_BLOCK
 from app.config import Settings
 from app.engine import ReplayMiss, RunResult
 from app.extract import BrandLabel
@@ -51,6 +52,33 @@ async def test_full_experiment_and_resume_is_idempotent(store):
     n = len(eng.calls)
     assert n == len(set(eng.calls)) == (await store.progress(eid))["ok"]
     assert await run_experiment(eid, **kw) == "done" and len(eng.calls) == n
+
+async def test_baseline_sends_the_control_block_and_placebos_fall_back_to_the_reserve(store, tmp_path):
+    # Con el pool vacío (la base local del 13 dic) el experimento salió sin placebos. Ahora salen de la reserva,
+    # data/domain_pool.txt, y B0 manda el bloqueo de control como cualquier otro brazo con búsqueda.
+    eid, _ = await store.create_experiment(query="q", brand="monday", brand_aliases=[], competitors=[],
+        sources=["g2.com"], engine_mode="replay", model="m", tool_version="t", est_cost_usd=1)
+    reserve = tmp_path / "domain_pool.txt"
+    reserve.write_text("\n".join(f"r{i}.com" for i in range(30)) + "\n", encoding="utf-8")
+    kw = dict(store=store, engine=ScriptedEngine(_brands), extractor=NeverExtractor(), limiter=NoopLimiter())
+    assert await run_experiment(eid, settings=S(domain_pool_path=str(reserve)), **kw) == "done"
+    runs = await store.runs(eid)
+    assert {tuple(r["blocked"]) for r in runs if r["code"] == "B0"} == {CONTROL_BLOCK}
+    codes = {r["code"] for r in runs}
+    assert len([c for c in codes if c.startswith("PL:r")]) == 2 and "P16" in codes
+    assert "18 placebo domains came from the reserve list" in (await store.get_experiment(eid))["notes"]
+
+
+async def test_missing_reserve_file_leaves_the_placebos_short_without_failing(store, tmp_path):
+    eid, _ = await store.create_experiment(query="q", brand="monday", brand_aliases=[], competitors=[],
+        sources=["g2.com"], engine_mode="replay", model="m", tool_version="t", est_cost_usd=1)
+    kw = dict(store=store, engine=ScriptedEngine(_brands), extractor=NeverExtractor(), limiter=NoopLimiter())
+    settings = S(domain_pool_path=str(tmp_path / "missing.txt"))
+    assert await run_experiment(eid, settings=settings, **kw) == "done"
+    e = await store.get_experiment(eid)
+    assert "only 0 placebo domains available for PL arms" in e["notes"]
+    assert "No placebo arm ran, so the method check can't be done. Don't send this report." in e["report"]["quality"]["alerts"]
+
 
 async def test_budget_pause_then_resume_without_duplicates(store):
     eid = await _new(store); eng = ScriptedEngine(_brands)

@@ -110,7 +110,11 @@
 <section class="card">
   <h2>What holds up the leader</h2>
   {% if chart %}
+  {% if dose.reference == "B0" %}
   <p class="hint">Recommendation rate with the k domains Claude retrieved most in the baseline blocked at once (k = 0 is the baseline), with 95% intervals.</p>
+  {% else %}
+  <p class="hint">Recommendation rate with the k domains Claude retrieved most in the baseline blocked at once, with 95% intervals. Every point blocks {{ dose.reference_size }} domains: the k most retrieved, topped up with domains Claude didn't retrieve. At k = 0 it blocks only those ({{ dose.reference }}, a placebo), so every point sends a block list of the same length.</p>
+  {% endif %}
   <div class="chart" id="dose-chart-box" hidden><canvas id="dose-chart" role="img" aria-label="Recommendation rate by number of domains blocked. The table below has the same numbers."></canvas></div>
   <script type="application/json" id="dose-data">{{ dose|tojson }}</script>
   <div class="table-wrap">
@@ -120,7 +124,7 @@
       </thead>
       <tbody>
         {% for d in dose.doses %}{% set i = loop.index0 %}
-        <tr><th scope="row">{% if d == 0 %}0 (baseline){% else %}{{ d }}{% endif %}</th>{% for s in dose.series %}<td class="num">{{ rate(s.points[i]) }}</td>{% endfor %}</tr>
+        <tr><th scope="row">{% if d == 0 %}0 ({{ "baseline" if dose.reference == "B0" else dose.reference ~ " placebo" }}){% else %}{{ d }}{% endif %}</th>{% for s in dose.series %}<td class="num">{{ rate(s.points[i]) }}</td>{% endfor %}</tr>
         {% endfor %}
       </tbody>
     </table>

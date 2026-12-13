@@ -62,7 +62,7 @@ DAILY_CAP = ("The daily cap (40.00 USD) will pause the study; resume it after 00
 # cuántas de las 30 corridas del brazo se recomienda a hubspot. En SAME la fuente con mayor efecto es la más recuperada
 # en B0 (g2.com, #1); en DIFFERENT es capterra.com (#3) y es detectable; en STILL también es capterra.com, pero su
 # efecto (−8 pts) no se detecta con esta muestra; en QUIET vuelve a ser g2.com, y tampoco se detecta (−8 pts).
-PLACEBOS = {"PL:placebo-a.com": 29, "P16": 28}
+PLACEBOS = {"PL:placebo-a.com": 29, "PL:placebo-b.com": 29, "P16": 28}
 SAME = {"SRC:g2.com": 5, "SRC:capterra.com": 27, "SRC:reddit.com": 29, "SRC:nobody.example": 28, **PLACEBOS}
 DIFFERENT = {"SRC:g2.com": 27, "SRC:capterra.com": 5, "SRC:reddit.com": 29, "SRC:nobody.example": 28, **PLACEBOS}
 STILL = {"SRC:g2.com": 27, "SRC:capterra.com": 26, "SRC:reddit.com": 29, "SRC:nobody.example": 28, **PLACEBOS}
@@ -148,7 +148,7 @@ def test_the_task9_report_twice_has_the_same_top_source_in_both_questions():
     report = build_report(EXP, scenario(), aliases=AL)
     study = aggregate_study([report, build_report(EXP, scenario(), aliases=AL)])
     assert study["n_queries"] == 2
-    assert len(study["real_effects"]) == 4 + 4 and len(study["placebo_effects"]) == 2 + 2
+    assert len(study["real_effects"]) == 4 + 4 and len(study["placebo_effects"]) == 3 + 3
     assert study["real_effects"] == [s["diff"] for s in report["sources"]] * 2  # en orden, reporte por reporte
     assert study["share_top_differs"] == 0.0
     assert (study["n_compared"], study["n_top_differs"], study["n_top_detectable"]) == (2, 0, 2)
@@ -561,9 +561,9 @@ async def test_one_public_experiment_shows_its_question_and_links_its_report(sto
     assert [b["range"] for b in data["bins"]][-3:] == ["−24 to −15", "−14 to −5", "−4 to +4"]
     real, placebo = data["series"]
     assert (real["n"], real["counts"]) == (4, [1, 0, 0, 0, 0, 0, 0, 1, 2])  # −78, −5, +2 y −2 pts
-    assert (placebo["n"], placebo["counts"]) == (2, [0, 0, 0, 0, 0, 0, 0, 0, 2])  # +2 y −2 pts
+    assert (placebo["n"], placebo["counts"]) == (3, [0, 0, 0, 0, 0, 0, 0, 0, 3])  # +2, +2 y −2 pts
     assert "Effect Tested sources Placebos" in rows
-    assert "−84 to −75 pts 1 (25%) 0 (0%)" in rows and "−4 to +4 pts 2 (50%) 2 (100%)" in rows and "Total 4 2" in rows
+    assert "−84 to −75 pts 1 (25%) 0 (0%)" in rows and "−4 to +4 pts 2 (50%) 3 (100%)" in rows and "Total 4 3" in rows
     assert 'src="/static/vendor/chart.umd.min.js"' in page and 'src="/static/study.js"' in page
     assert '<canvas id="study-chart"' in page
     main = page.split("<main")[1].split("</main>")[0]
@@ -595,8 +595,8 @@ async def test_the_summary_counts_the_questions_and_the_rows_go_newest_first(sto
     ]
     data = _study_data(page)
     assert [b["tick"] for b in data["bins"]] == BINS_TO_ZERO
-    assert [s["counts"] for s in data["series"]] == [[2, 0, 0, 0, 0, 0, 0, 4, 6], [0, 0, 0, 0, 0, 0, 0, 0, 6]]
-    assert "Total 12 6" in _rows(page)
+    assert [s["counts"] for s in data["series"]] == [[2, 0, 0, 0, 0, 0, 0, 4, 6], [0, 0, 0, 0, 0, 0, 0, 0, 9]]
+    assert "Total 12 9" in _rows(page)
 
 
 @pytest.mark.db
@@ -635,7 +635,7 @@ async def test_listed_experiments_that_are_not_studies_stay_off_the_page(store, 
     text = _visible(page)
     assert f'<a href="/r/{token}">{QUERIES[0]}</a>' in html.unescape(page)
     assert "Claude Haiku 5.5 via API · 1 question · 2026-12-12" in text and "In 0 of 1 question," in text
-    assert [s["n"] for s in _study_data(page)["series"]] == [4, 2]  # solo los efectos de la pregunta del estudio
+    assert [s["n"] for s in _study_data(page)["series"]] == [4, 3]  # solo los efectos de la pregunta del estudio
     for report, leaked in zip(others, tokens, strict=True):
         assert report["query"] not in text and leaked not in page
 

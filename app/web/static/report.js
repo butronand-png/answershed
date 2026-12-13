@@ -125,7 +125,10 @@
           callbacks: {
             title: function (items) {
               var d = dose.doses[items[0].dataIndex];
-              return d === 0 ? "Baseline: no domains blocked" : d + " domains blocked";
+              if (d !== 0) return d + " domains blocked";
+              return dose.reference && dose.reference !== "B0"
+                ? "0 of the most-retrieved domains blocked (" + dose.reference + " placebo)"
+                : "Baseline: none of the retrieved domains blocked";
             },
             label: function (item) {
               var p = item.dataset.measures[item.dataIndex];

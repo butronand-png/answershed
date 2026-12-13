@@ -282,4 +282,7 @@ def _dose_view(dose: dict, names: dict[str, str], study: bool, *, client_leads: 
         role = "leader" if study else s["role"]
         tag = "leader" if role == "leader" else "you, leader" if client_leads else "you"
         series.append({**s, "role": role, "label": f"{names.get(s['brand'], s['brand'])} ({tag})"})
-    return {"doses": dose["doses"], "series": series}
+    # El punto 0: B0, o P{m} desde el 13 dic (los reportes guardados antes no traen "reference").
+    reference = dose.get("reference", "B0")
+    size = int(reference[1:]) if reference != "B0" and reference[1:].isdigit() else None
+    return {"doses": dose["doses"], "reference": reference, "reference_size": size, "series": series}

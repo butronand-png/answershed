@@ -14,7 +14,7 @@ import random
 from datetime import datetime, timezone
 
 from app.arms import baseline_arms, intervention_arms
-from app.domains import normalize_source
+from app.domains import normalize_source, read_pool_file
 from app.engine import ReplayMiss, RunRequest
 from app.extract import AliasMap
 from app.pricing import COST_RUN_SEARCH
@@ -149,6 +149,14 @@ async def _run_phase(exp_id: int, phase: str, kinds: tuple[str, ...], *, exp: di
     return OK
 
 
+def _reserve(settings) -> list[str]:
+    """La reserva de placebos (`DOMAIN_POOL_PATH`, data/domain_pool.txt): ninguna si el archivo no está."""
+    try:
+        return read_pool_file(settings.domain_pool_path)
+    except OSError:
+        return []
+
+
 def _b0_domains(runs: list[dict]) -> list[set[str]]:
     return [{x["domain"] for x in r["results"] or []} for r in runs if r["code"] == "B0" and r["status"] == "ok"]
 
@@ -193,6 +201,7 @@ async def run_experiment(exp_id: int, *, store, engine, extractor, limiter, sett
         arms, notes = intervention_arms(
             sources=[normalize_source(s) for s in exp["sources"] or []],
             b0_domains=b0_domains, pool=await store.pool(), seed=exp["query"], n_arm=settings.n_arm,
+            reserve=_reserve(settings),
         )
         await store.add_notes(exp_id, notes)  # antes que los brazos: una caída entre ambos no pierde notas
         await store.ensure_arms(exp_id, arms)
