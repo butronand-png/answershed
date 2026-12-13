@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Deletes the waitlist entries whose consent is more than 12 months old, as the privacy notice promises.
+# Deletes the waitlist entries whose consent is more than 12 months old, as the privacy notice promises. On the
+# feedback board it also removes the email from ideas sent more than 12 months ago and deletes rejected ideas 30
+# days after they were sent.
 # Runs on the VPS every night from root's crontab, before the backup (see "Backups and the waitlist purge" in the
 # README):
 #   30 2 * * * /path/to/repo/scripts/purge_waitlist.sh >> /var/log/app-purge.log 2>&1
@@ -17,8 +19,18 @@ trap on_exit EXIT
 
 cd "$(dirname "$0")/.."  # docker compose needs the repo's compose.yaml and .env
 
-# psql prints the command tag, "DELETE <rows>". With ON_ERROR_STOP it exits non-zero if the statement fails, and
-# set -e stops the script before it reports anything.
-tag=$(docker compose exec -T db psql -U app app -v ON_ERROR_STOP=1 \
-  -c "DELETE FROM waitlist WHERE consent_at < now() - interval '12 months'")
-echo "$(date -u '+%F %T') UTC: deleted ${tag#DELETE } waitlist entries with consent older than 12 months"
+# psql prints the command tag, "DELETE <rows>" or "UPDATE <rows>". With ON_ERROR_STOP it exits non-zero if the
+# statement fails, and set -e stops the script before it reports anything (or runs the next statement).
+psql_c() {
+  docker compose exec -T db psql -U app app -v ON_ERROR_STOP=1 -c "$1"
+}
+
+tag=$(psql_c "DELETE FROM waitlist WHERE consent_at < now() - interval '12 months'")
+echo "$(date -u '+%F %T') UTC: deleted ${tag##* } waitlist entries with consent older than 12 months"
+
+tag=$(psql_c "UPDATE feedback_idea SET email = NULL WHERE email IS NOT NULL AND created_at < now() - interval '12 months'")
+echo "$(date -u '+%F %T') UTC: removed the email from ${tag##* } feedback ideas sent more than 12 months ago"
+
+# The votes go with the idea (ON DELETE CASCADE).
+tag=$(psql_c "DELETE FROM feedback_idea WHERE status = 'rejected' AND created_at < now() - interval '30 days'")
+echo "$(date -u '+%F %T') UTC: deleted ${tag##* } rejected feedback ideas sent more than 30 days ago"

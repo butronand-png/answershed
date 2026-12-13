@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ import scripts.import_reports as import_reports
 import scripts.launch as launch_mod
 import scripts.probe_path_blocking as probe_mod
 import scripts.seed_domain_pool as seed_mod
+import scripts.seed_feedback as seed_feedback_mod
 from app.config import Settings
 from app.domains import Source, block_entries, registrable_domain
 from app.engine import RunRequest, RunResult
@@ -16,7 +18,7 @@ from app.pricing import COST_RUN_SEARCH, Usage, estimate_experiment_cost
 from scripts.launch import launch
 from scripts.probe_path_blocking import run_probe
 from scripts.seed_domain_pool import domains_from_day1, seed
-from tests.conftest import TEST_DSN
+from tests.conftest import FORBIDDEN, TEST_DSN
 
 ROOT = Path(__file__).resolve().parent.parent
 Q1 = "What's the best CRM for a small marketing agency?"
@@ -744,3 +746,73 @@ def test_import_reports_rejects_a_non_array(tmp_path, capsys):
     f.write_text("{}", encoding="utf-8")
     assert import_reports.main([str(f)]) == 1
     assert "array" in capsys.readouterr().out
+
+
+# --- seed_feedback y la purga del tablero ---
+
+# §5.7 de la spec: título → (descripción, estado sin --shipped).
+SEEDED_IDEAS = {
+    "Test ChatGPT too": ("Run the same experiment on OpenAI's model.", "in_progress"),
+    "Test Gemini and Google AI Mode": ("See which sources move Google's AI answers.", "under_review"),
+    "Compare engines side by side": ("The same sources, tested on two AIs in one report.", "under_review"),
+    "Measure a competitor's sources": ("See which sites carry a rival's recommendation.", "planned"),
+    "Automatic re-test every quarter": ("Get alerted if a source stops mattering.", "under_review"),
+    "Test more questions at once": ("Run several buying questions in one experiment.", "under_review"),
+    "Test pages, not just domains": ("Block one G2 page or one article instead of the whole site.", "under_review"),
+    "Export the report to PDF": ("A version you can send to your boss.", "planned"),
+}
+SHIPPED = ["Export the report to PDF", "Measure a competitor's sources"]
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("shipped", [False, True])
+async def test_seed_feedback_is_idempotent(store, monkeypatch, capsys, shipped):
+    monkeypatch.setattr(seed_feedback_mod, "get_settings", lambda: Settings(_env_file=None, database_url=TEST_DSN))
+    argv = ["--yes"] + [arg for title in SHIPPED if shipped for arg in ("--shipped", title)]
+
+    assert await asyncio.to_thread(seed_feedback_mod.main, argv) == 0
+    assert "Added 8 of 8 ideas (0 already present)" in capsys.readouterr().out
+    assert await asyncio.to_thread(seed_feedback_mod.main, argv) == 0
+    assert "Added 0 of 8 ideas (8 already present)" in capsys.readouterr().out
+
+    rows = await store._fetchall(
+        "SELECT title, body, email, status, from_team, consent_text, ip_hash, approved_at FROM feedback_idea")
+    expected = {t: (body, "shipped" if shipped and t in SHIPPED else status)
+                for t, (body, status) in SEEDED_IDEAS.items()}
+    assert {r["title"]: (r["body"], r["status"]) for r in rows} == expected and len(rows) == 8
+    assert all(r["from_team"] and r["approved_at"] is not None for r in rows)
+    assert all(r["email"] is r["consent_text"] is r["ip_hash"] is None for r in rows)
+    ideas = await store.public_ideas()
+    assert len(ideas) == 8 and all(i["votes"] == 0 for i in ideas)
+
+
+def test_seed_feedback_without_yes_prints_the_plan_and_touches_no_database(monkeypatch, capsys):
+    def boom(*a, **k):
+        raise AssertionError("must not open the store")
+
+    monkeypatch.setattr(seed_feedback_mod.Store, "open", boom)
+    assert seed_feedback_mod.main(["--shipped", "Export the report to PDF"]) == 0
+    out = capsys.readouterr().out
+    assert "shipped: Export the report to PDF" in out and "planned: Measure a competitor's sources" in out
+    assert "in_progress: Test ChatGPT too" in out and "--yes" in out
+
+
+def test_seed_feedback_rejects_a_shipped_title_it_does_not_seed(capsys):
+    with pytest.raises(SystemExit) as e:
+        seed_feedback_mod.main(["--yes", "--shipped", "Export to PDF"])
+    assert e.value.code == 2 and "Export to PDF" in capsys.readouterr().err
+
+
+def test_seed_feedback_has_no_forbidden_words():
+    texts = [seed_feedback_mod.__doc__ or ""] + [t + " " + body for t, body, _ in seed_feedback_mod.IDEAS]
+    assert {t: (body, status) for t, body, status in seed_feedback_mod.IDEAS} == SEEDED_IDEAS
+    source = (ROOT / "scripts" / "seed_feedback.py").read_text(encoding="utf-8").lower()
+    assert not [word for word in FORBIDDEN if word in source or word in " ".join(texts).lower()]
+
+
+def test_purge_script_covers_feedback():
+    statements = re.findall(r'"((?:UPDATE|DELETE) [^"]+)"', (ROOT / "scripts" / "purge_waitlist.sh").read_text())
+    (clear,) = [s for s in statements if s.startswith("UPDATE feedback_idea SET email = NULL")]
+    (rejected,) = [s for s in statements if s.startswith("DELETE FROM feedback_idea WHERE status = 'rejected'")]
+    assert "created_at < now() - interval '12 months'" in clear
+    assert "created_at < now() - interval '30 days'" in rejected

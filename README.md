@@ -28,7 +28,9 @@ The arms of one experiment:
 
 With 10 sources that is 590 runs, about 9.4 USD. In study mode it is 440 runs, about 6.9 USD. The estimates use 0.0165 USD per run with search and 0.0006 without, brand extraction included. `/methodology` explains the statistics: Wilson and Newcombe intervals, Fisher's exact test, Benjamini-Hochberg across the sources, and a Cochran-Armitage trend test for the dose curve.
 
-Public pages: `/` (landing and waitlist), `/study`, `/methodology`, `/privacy`, `/terms`, and the report pages at `/r/{token}`. A report whose experiment ran on that server also has a CSV of its runs at `/r/{token}/runs.csv`. Imported study reports don't, because their runs stay on the machine that ran them. Every finished report has a "Download PDF" button (the browser's print dialog, with a print stylesheet) and, in client mode, a section with the effect of each source on each competitor's rate, read from the same runs.
+Public pages: `/` (landing and waitlist), `/study`, `/feedback`, `/methodology`, `/privacy`, `/terms`, and the report pages at `/r/{token}`. A report whose experiment ran on that server also has a CSV of its runs at `/r/{token}/runs.csv`. Imported study reports don't, because their runs stay on the machine that ran them. Every finished report has a "Download PDF" button (the browser's print dialog, with a print stylesheet) and, in client mode, a section with the effect of each source on each competitor's rate, read from the same runs.
+
+`/feedback` is the public feedback board. Anyone can suggest an idea (title, description, email and consent, behind a self-hosted ALTCHA check) or vote on the published ones, one vote per browser. A suggested idea stays hidden until the operator approves it in `/admin/feedback`, where they also reject, edit, delete or change the status of ideas (Under review, Planned, In progress, Shipped) and add the team's own. Idea text is always shown as escaped plain text, and the email never appears on the public page. To count votes, the page keeps a random identifier in the browser's local storage, not a cookie; without JavaScript, votes count per network. The board starts with the team's 8 ideas, loaded by `scripts.seed_feedback`.
 
 ## Quick start
 
@@ -104,6 +106,7 @@ browser ──HTTPS──▶ Caddy ──▶ web (FastAPI) ──▶ Postgres 16
 On your machine, run the Python scripts with `uv run python -m scripts.NAME` after `uv sync`. They read `.env` and reach Postgres and Redis on localhost. On the VPS, run them inside the web container: `docker compose exec web python -m scripts.NAME`. Run the ones that write files into the repository (`seed_domain_pool --from-day1`, `export_replay`, `create_study --export`, `probe_path_blocking`, `eval_extraction` and `labeling_kit`) on your machine, so the files land in your working copy. Inside the web container they would be lost the next time it is rebuilt, and the paid ones (`probe_path_blocking`, `eval_extraction`) would have to be paid for again. Commit the results.
 
 - `python -m scripts.seed_domain_pool [--file data/domain_pool.txt]` loads the plausible domains for placebo arms (361 from the day-1 pilot) into the database. With `--from-day1 spike-dia1/datos/corridas.jsonl` it rewrites the file from the pilot's runs instead, without touching the database.
+- `python -m scripts.seed_feedback [--yes] [--shipped TITLE]...` loads the team's 8 ideas into `/feedback`, with no votes. Without `--yes` it only prints each idea with the status it would get. It never duplicates an idea: one whose title already exists, in any status, is skipped and left as it is. A title given with `--shipped` goes in as Shipped; the others get their default status.
 - `python -m scripts.launch --query Q [--brand B] [--aliases "a, b"] [--competitor C]... [--source S]... [--yes-spend]` creates and queues one experiment, with the same checks as the admin form. It prints the mode and the estimated cost before it creates anything, then the experiment's id and report link. With no brand and no sources it runs in study mode.
 - `python -m scripts.export_replay ID data/replay/demo.jsonl` writes the successful runs of a finished experiment as a replay recording, plus `demo.json`.
 - `python -m scripts.import_reports FILE.json` imports finished study experiments written by `create_study --export`. It checks all of them before inserting any and skips those whose report link already exists.
@@ -112,7 +115,7 @@ On your machine, run the Python scripts with `uv run python -m scripts.NAME` aft
 - `python -m scripts.eval_extraction [--yes-spend]` scores the brand extractor against Emiliano's hand labels (`data/labels/etiquetas_emiliano.csv`), prints precision, recall and F1, and writes the extractor's answers to `data/labels/predicciones.jsonl`. The target is F1 ≥ 0.9.
 - `python -m scripts.labeling_kit` writes the labeling sample, 200 answers from the day-1 pilot, to `data/labels/muestra.csv`, plus the empty template `data/labels/plantilla.csv`. It takes no options; even `--help` runs it.
 - `scripts/backup.sh` deletes the backups older than 7 days, then dumps the database to `/var/backups/app-YYYY-MM-DD.sql.gz`. It runs every night from cron on the VPS.
-- `scripts/purge_waitlist.sh` deletes the waitlist entries whose consent is more than 12 months old and prints how many it deleted. It runs every night from cron on the VPS.
+- `scripts/purge_waitlist.sh` deletes the waitlist entries whose consent is more than 12 months old, removes the email from feedback ideas sent more than 12 months ago and deletes rejected feedback ideas 30 days after they were sent. It prints one line with the count for each. It runs every night from cron on the VPS.
 
 ### Running the CRM study
 
@@ -160,6 +163,7 @@ These steps need a server and a domain.
 
    ```bash
    docker compose exec web python -m scripts.seed_domain_pool
+   docker compose exec web python -m scripts.seed_feedback --yes --shipped "Export the report to PDF" --shipped "Measure a competitor's sources"
    docker compose exec web python -m scripts.import_reports data/study/reports.json
    ```
 
@@ -177,7 +181,7 @@ Add both lines to root's crontab (`sudo crontab -e`), with the repository's real
 0 3 * * * /path/to/repo/scripts/backup.sh >> /var/log/app-backup.log 2>&1
 ```
 
-- The purge runs first, so the night's backup no longer holds the expired entries. When the purge fails, it writes a dated `purge FAILED (exit N)` line to `/var/log/app-purge.log`.
+- The purge runs first, so the night's backup no longer holds the expired entries. Besides the waitlist, it removes the email from feedback ideas sent more than 12 months ago (the idea stays) and deletes rejected ideas, with their votes, 30 days after they were sent. Each of the three statements writes its own dated line. When the purge fails, it writes a dated `purge FAILED (exit N)` line to `/var/log/app-purge.log`.
 - `backup.sh` writes the dump to a temporary file and renames it only when `pg_dump` and `gzip` both succeed. A failed night leaves no new backup and writes a dated `backup FAILED (exit N)` line to `/var/log/app-backup.log`, even when the dump is killed without a message. Each backup is readable only by its owner, because it holds the waitlist's emails.
 - It deletes the backups older than 7 days, as the privacy notice promises, before it takes the dump, so the deletion also happens on a night when the dump fails. Failed nights still use up the backups: after 7 failed nights in a row, none is left. Check both logs every few days with `grep FAILED /var/log/app-backup.log /var/log/app-purge.log`. It also deletes leftover `.app-backup.*` temporary files older than a day: a dump killed with `kill -9` leaves one, and it holds emails. These backups live on the same server, so they protect against mistakes, not against losing the server. A copy kept anywhere else must also be deleted after 7 days.
 
@@ -316,7 +320,8 @@ Proyecto final de Fuentes de Datos (ITAM, otoño 2026). Es una app web que mide 
 - **Cómo correrla:** `cp .env.example .env`, poner `ADMIN_PASSWORD`, correr `docker compose up --build` y abrir http://localhost:8000. El admin está en `/admin`.
 - **Modos:** por omisión, `ENGINE_MODE=replay` repite una grabación (`data/replay/demo.jsonl` y `demo.json`) sin internet y sin gastar. `ENGINE_MODE=live` llama a la API con dos topes: `MAX_DAILY_USD=40` y `MAX_EXPERIMENT_USD=15`. Los scripts que gastan piden `--yes-spend`. Para detener una corrida en vivo: `docker compose stop worker` y luego Cancel en el admin.
 - **Arquitectura:** navegador → Caddy (solo en producción) → web (FastAPI) → Postgres. El worker de arq toma los experimentos de la cola en Redis y llama a la API de Claude o lee la grabación.
-- **Producción:** un VPS Hetzner CX22 con Ubuntu 24.04, un `.env` de producción y `docker compose --profile prod up -d --build`. Caddy obtiene por sí mismo el certificado HTTPS. Cada noche, cron corre `scripts/purge_waitlist.sh` (borra de la lista de espera los registros con más de 12 meses de consentimiento) y `scripts/backup.sh` (un respaldo comprimido que se guarda 7 días).
+- **Producción:** un VPS Hetzner CX22 con Ubuntu 24.04, un `.env` de producción y `docker compose --profile prod up -d --build`. Caddy obtiene por sí mismo el certificado HTTPS. Cada noche, cron corre `scripts/purge_waitlist.sh` (borra de la lista de espera los registros con más de 12 meses de consentimiento, quita el correo de las ideas del tablero enviadas hace más de 12 meses y borra las rechazadas a los 30 días) y `scripts/backup.sh` (un respaldo comprimido que se guarda 7 días).
+- **Tablero de feedback:** en `/feedback` cualquiera propone ideas, que se publican solo cuando el operador las aprueba en `/admin/feedback`, y vota con un voto por navegador. `scripts.seed_feedback --yes` carga las 8 ideas del equipo.
 - **Privacidad:** la sección "Privacy requests (ARCO)" trae los comandos exactos para atender los derechos ARCO.
 - **Datos y licencias:** el código es MIT y nuestras mediciones son CC BY 4.0. Los títulos, URLs y fragmentos de terceros quedan excluidos.
 - **Temas del curso:** la tabla "Course topics" ubica los 11 temas en el código. Por ejemplo: el pipeline en las fases del experimento, bash en los scripts de respaldo y purga, expresiones regulares en la validación de fuentes y correos, contenedores con Docker Compose, APIs con la API de Claude y su búsqueda web, y concurrencia con asyncio, el semáforo, el limitador de tasa y el worker.

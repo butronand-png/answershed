@@ -290,7 +290,7 @@ PRIVACY_SENTENCES = (
     "which right you want to exercise. We reply by email within the period the LFPDPPP sets.",
     "If you think we mishandled your data, you can complain to Mexico's data protection authority, the "
     "Secretaría Anticorrupción y Buen Gobierno.",
-    "We will post any change to this notice on this page. Last updated: 10 December 2026.",
+    "We will post any change to this notice on this page. Last updated: 12 December 2026.",
 )
 
 
@@ -303,6 +303,32 @@ async def test_privacy_covers_cookies_sharing_withdrawal_arco_complaints_and_cha
         assert sentence in text, sentence
     assert "domicile" not in text.lower() and "postal" not in text.lower()
     assert r.text.count(LEGAL_COMMENT) == 1
+
+
+# Los cinco párrafos del tablero de feedback (Tarea 6 del plan del tablero), en la sección "What we keep".
+PRIVACY_FEEDBACK_PARAGRAPHS = (
+    "Feedback board. When you suggest an idea we keep your email, the idea, the consent text you accepted, and a "
+    "hashed form of your network address. We use them to review the idea and to contact you about it. Approved ideas "
+    "are public without your email. We delete the email 12 months after you send the idea, or sooner if you ask; "
+    "rejected ideas are deleted after 30 days.",
+    "Votes. To count one vote per browser, the page stores a random identifier in your browser's local storage. It "
+    "is not a cookie, it is not linked to you, we only store a hash of it, and you can clear it from your browser at "
+    "any time.",
+    "Spam check. Idea submissions use a check that runs on our own server and sets no cookies.",
+    "Where your data is stored. Our server is rented from Hetzner in Helsinki, Finland.",
+    "Withdrawing consent. If you withdraw consent for an idea, we delete your email and keep the idea without it.",
+)
+
+
+async def test_privacy_mentions_feedback_board():
+    async with _client(_app()) as c:
+        r = await c.get("/privacy")
+    what_we_keep = r.text.split("<h2>What we keep</h2>", 1)[1].split("<h2>", 1)[0]
+    paragraphs = [" ".join(html.unescape(re.sub(r"<[^>]+>", "", p)).split())
+                  for p in re.findall(r"<p>(.*?)</p>", what_we_keep, re.S)]
+    for paragraph in PRIVACY_FEEDBACK_PARAGRAPHS:
+        assert paragraph in paragraphs, paragraph
+    assert r.headers.get("set-cookie") is None
 
 
 async def test_privacy_does_not_promise_the_hash_is_irreversible():

@@ -315,12 +315,23 @@ def test_scripts_run_docker_from_the_repo_root_whatever_the_working_directory(tm
 
 # --- scripts/purge_waitlist.sh ---
 
+PSQL = ["compose", "exec", "-T", "db", "psql", "-U", "app", "app", "-v", "ON_ERROR_STOP=1", "-c"]
+
+
 def test_purge_runs_psql_and_prints_how_many_rows_it_deleted(run_script):
+    """Una llamada a psql por sentencia, cada una con su línea en el log: la lista de espera y las dos del tablero."""
     result, calls = run_script("purge_waitlist.sh", stdout="DELETE 3\n")
     assert result.returncode == 0, result.stderr
-    assert calls == ["compose", "exec", "-T", "db", "psql", "-U", "app", "app", "-v", "ON_ERROR_STOP=1", "-c",
-                     "DELETE FROM waitlist WHERE consent_at < now() - interval '12 months'"]
-    assert "deleted 3 waitlist entries" in result.stdout and "FAILED" not in result.stdout + result.stderr
+    statements = [calls[i + 1] for i, arg in enumerate(calls) if arg == "-c"]
+    assert calls == [arg for statement in statements for arg in (*PSQL, statement)]
+    assert statements[0] == "DELETE FROM waitlist WHERE consent_at < now() - interval '12 months'"
+    assert [s.split(" WHERE", 1)[0] for s in statements[1:]] == ["UPDATE feedback_idea SET email = NULL",
+                                                                 "DELETE FROM feedback_idea"]
+    lines = result.stdout.splitlines()
+    assert len(lines) == 3 and all(re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC: ", line) for line in lines)
+    assert "deleted 3 waitlist entries" in lines[0]
+    assert "removed the email from 3 feedback ideas" in lines[1] and "deleted 3 rejected feedback ideas" in lines[2]
+    assert "FAILED" not in result.stdout + result.stderr
 
 
 def test_purge_fails_loudly_when_psql_fails(run_script):
@@ -349,6 +360,35 @@ async def test_the_purge_statement_deletes_only_consents_older_than_twelve_month
         assert (await conn.execute(statement)).rowcount == 1
         rows = await (await conn.execute("SELECT email FROM waitlist")).fetchall()
     assert rows == [("recent@example.com",)]
+
+
+@pytest.mark.db
+async def test_the_feedback_purge_statements_clear_old_emails_and_delete_old_rejected_ideas(store, run_script):
+    """Las dos sentencias del tablero, tal cual, contra el esquema real: el correo se borra 12 meses después de enviar
+    la idea (la idea se queda) y las rechazadas se borran completas, con sus votos, 30 días después de enviarse."""
+    ids = {}
+    for name, status in (("old", "planned"), ("recent", "planned"), ("old-pending", "pending"),
+                         ("old-rejected", "rejected"), ("recent-rejected", "rejected")):
+        ids[name] = await store.add_idea(title=name, body="", email=f"{name}@example.com", consent_text="ok",
+                                         ip_hash="h", status=status)
+    await store.add_idea(title="team", body="", email=None, consent_text=None, ip_hash=None, from_team=True,
+                         status="planned")
+    _, calls = run_script("purge_waitlist.sh", stdout="DELETE 1\n")
+    clear, rejected = [calls[i + 1] for i, arg in enumerate(calls) if arg == "-c"][1:]
+    async with await psycopg.AsyncConnection.connect(store.dsn, autocommit=True) as conn:
+        await conn.execute("UPDATE feedback_idea SET created_at = now() - interval '13 months' "
+                           "WHERE title IN ('old', 'old-pending', 'team')")
+        await conn.execute("UPDATE feedback_idea SET created_at = now() - interval '31 days' WHERE title = 'old-rejected'")
+        await conn.execute("UPDATE feedback_idea SET created_at = now() - interval '29 days' "
+                           "WHERE title = 'recent-rejected'")
+        await conn.execute("INSERT INTO feedback_vote (idea_id, voter_hash) VALUES (%s, 'v')", (ids["old-rejected"],))
+        assert (await conn.execute(clear)).rowcount == 2  # old y old-pending; la del equipo ya no tenía correo
+        assert (await conn.execute(rejected)).rowcount == 1
+        rows = await (await conn.execute("SELECT title, email FROM feedback_idea ORDER BY id")).fetchall()
+        votes = await (await conn.execute("SELECT COUNT(*) FROM feedback_vote")).fetchone()
+    assert rows == [("old", None), ("recent", "recent@example.com"), ("old-pending", None),
+                    ("recent-rejected", "recent-rejected@example.com"), ("team", None)]
+    assert votes == (0,)
 
 
 # --- pyproject.toml y uv.lock ---
