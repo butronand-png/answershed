@@ -47,7 +47,7 @@ LANDING_TEXTS = (
     "We don't sell placements or content. We measure.",
     CONSENT,
 )
-PAGES = ("/", "/methodology", "/privacy", "/terms", "/compare")
+PAGES = ("/", "/methodology", "/privacy", "/terms", "/compare", "/why-answershed")
 PUBLIC_NAV = [("How it works", "/#how"), ("Compare", "/compare"), ("Why Answershed", "/why-answershed"),
               ("CRM study", "/study"), ("Methodology", "/methodology"), ("Feedback", "/feedback")]
 LEGAL_COMMENT = "<!-- revisar con abogado -->"
@@ -849,3 +849,57 @@ async def test_font_license_lists_one_clean_copyright_line_per_family():
         "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)",
     ]
     assert ".ttf" not in text
+
+
+# La página "Why Answershed" (spec §5.5): los competidores de "Answershed vs each alternative" en copy-why.md, un
+# bloque por cada uno, con su <h3>.
+WHY_COMPETITORS = ("Profound", "Peec AI", "Otterly.AI", "Semrush and Ahrefs", "Scrunch, AthenaHQ and Evertune",
+                   "Citant and Avante", "SearchPilot")
+
+
+async def test_why_page():
+    async with _client(_app()) as c:
+        r = await c.get("/why-answershed")
+    assert r.status_code == 200
+    title = r.text.split("<title>")[1].split("</title>")[0]
+    assert html.unescape(title) == "Acme vs Profound, Peec AI, Otterly and Semrush · When to use each"
+    description = re.search(r'<meta name="description" content="([^"]+)">', r.text)
+    assert description and html.unescape(description.group(1)) == (
+        "An honest guide to AI visibility tools. Use monitoring to track mentions, audits to find gaps, and Acme to "
+        "test which sources actually change an AI's recommendation.")
+    main = _main(r.text)
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", main, re.S)
+    assert h1 and html.unescape(re.sub(r"<[^>]+>", "", h1.group(1))) == "Pick the tool that answers your question."
+    # "Find your question" baja a la tabla de preguntas; el segundo enlace lleva a la metodología (spec §5.5)
+    find = re.search(r'<a [^>]*href="#([\w-]+)"[^>]*>Find your question', main)
+    assert find
+    target = re.search(rf'<section [^>]*id="{find.group(1)}"[^>]*>(.*?)</section>', main, re.S)
+    assert target and "If you're asking" in _text(target.group(1)) and "<table" in target.group(1)
+    hero = main.split("</header>")[0]
+    assert re.search(r'<a [^>]*href="/methodology"', hero)
+    # la gráfica de "Why it pays…" lleva su etiqueta "Illustrative": no es un dato medido
+    chart = re.search(r'<figure class="why-chart"(.*?)</figure>', main, re.S)
+    assert chart and "Illustrative" in _text(chart.group(1))
+    text = _text(main)
+    # las dos correcciones del copy (spec §5.5)
+    assert "Being cited and changing the answer can differ" in text
+    assert "Does G2, or that press placement, actually change the AI's answer?" in text
+    assert "changes nothing" not in text and "actually make the AI recommend" not in text
+    for phrase in ("Why it pays to know which source carries the weight", "Start with your question",
+                   "Use Acme when", "Pick something else when", "Acme vs each alternative",
+                   "Track with one, test with the other", "Test the source before you fund it.",
+                   "Today, Claude Haiku 5.5 through the API with web search."):
+        assert phrase in text, phrase
+    assert "Answershed" not in text  # el nombre sale de product_name
+    assert re.search(r'<a [^>]*href="/#waitlist"[^>]*>Reserve an experiment</a>', main)
+    assert "sample report" not in text  # todavía no hay un reporte público de muestra
+    assert "<script" not in main  # sin JS: la gráfica es HTML y CSS, la FAQ usa <details>
+
+
+async def test_why_page_has_one_h3_per_competitor():
+    async with _client(_app()) as c:
+        main = _main((await c.get("/why-answershed")).text)
+    section = re.search(r'<section [^>]*aria-labelledby="vs-title"[^>]*>(.*?)</section>', main, re.S)
+    assert section
+    h3s = [_text(h) for h in re.findall(r"<h3[^>]*>(.*?)</h3>", section.group(1), re.S)]
+    assert h3s == [f"Acme vs {name}" for name in WHY_COMPETITORS]

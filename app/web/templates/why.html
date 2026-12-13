@@ -1,0 +1,196 @@
+{% extends "public.html" %}
+{#- "Why Answershed": cuándo usarnos y cuándo usar otra herramienta (copy-why.md con el aspecto de la maqueta why-v1,
+    spec §5.5). Todo se dibuja aquí, sin JS: la gráfica es HTML y CSS y la FAQ usa <details>.
+    Dos líneas del copy van corregidas (spec §5.5): la respuesta sobre G2 ("Being cited and changing the answer can
+    differ") y la fila de la tabla ("…actually change the AI's answer?"). Los datos de los competidores salen de sus
+    páginas públicas, vistas en diciembre de 2026. -#}
+{% block title %}{{ product_name }} vs Profound, Peec AI, Otterly and Semrush · When to use each{% endblock %}
+{% block meta %}<meta name="description" content="An honest guide to AI visibility tools. Use monitoring to track mentions, audits to find gaps, and {{ product_name }} to test which sources actually change an AI's recommendation.">{% endblock %}
+{% block main_class %}wrap wrap-wide{% endblock %}
+
+{#- La gráfica ilustrativa: la caída de la tasa de recomendación al bloquear cada sitio, con su intervalo de 95%.
+    El eje va de -10 a 35 puntos para que quepan los intervalos (±8); el cero queda en el 22.2%. -#}
+{% set axis_min, axis_span = -10, 45 %}
+{% set example = [("g2.com", 24, false), ("techcrunch.com", 11, false), ("capterra.com", 3, false),
+                  ("reddit.com", 1, false), ("placebo site", 0, true)] %}
+{% set half = 8 %}
+{% macro pos(value) %}{{ ((value - axis_min) / axis_span * 100)|round(1) }}{% endmacro %}
+
+{% set questions = [
+  ("How often does AI mention us, and is it going up?", "Daily monitoring",
+   "Peec AI, Otterly, Profound, Semrush, Ahrefs Brand Radar, Scrunch, AthenaHQ, Evertune", false),
+  ("Where do we stand today, and what should we fix first?", "An audit", "Citant, Avante Visibility", false),
+  ("Will this change to our own pages bring more AI traffic?", "A/B testing on your site", "SearchPilot", false),
+  ("Does G2, or that press placement, actually change the AI's answer?", "A source experiment", product_name, true),
+] %}
+
+{% set alternatives = [
+  ("Profound", "Profound is built for enterprise teams that track AI visibility across up to 11 engines, with custom contracts. Use it to see your share of voice at scale. Use " ~ product_name ~ " when you need to know whether a specific source moves your recommendation before you fund it."),
+  ("Peec AI", "Peec tracks visibility, position and which sources get retrieved and cited, from $95/mo, with Claude on Enterprise. Its source data tells you which sites to test. " ~ product_name ~ " tells you which of them change the answer."),
+  ("Otterly.AI", "Otterly is the cheapest way to watch mentions and citations across 11 engines, from €29/mo. If budget is tight and you need tracking, start there. When you need to defend a budget decision with a number, run an experiment."),
+  ("Semrush and Ahrefs", "If you already pay for Semrush or Ahrefs, their AI visibility add-ons ($99/mo and from $199/mo) put AI mentions next to your SEO data. They show what appears. We test what causes it, one source at a time."),
+  ("Scrunch, AthenaHQ and Evertune", "These track visibility and help you shape content for AI. Evertune samples each prompt 100 times on Pro, which makes its rates steadier. " ~ product_name ~ " adds the controlled test: same question, with and without a source, plus placebos."),
+  ("Citant and Avante", "Audits ($440 and $500 to start) tell you where you stand and which sources show up in your category, and Citant can do the work for you. " ~ product_name ~ " is the step after: test which of those sources is worth the next dollar."),
+  ("SearchPilot", "SearchPilot runs real A/B tests on your own pages, from $37,500/yr. Use it when the question is what to change on your site. Use " ~ product_name ~ " when the question is which third-party sites, like review platforms and press, change the AI's answer."),
+] %}
+
+{% set faq = [
+  ("Does G2 affect AI recommendations?", "It depends on your category and the AI. Being cited and changing the answer can differ. The only way to know for your brand is to test it."),
+  ("How do I measure whether PR changes AI answers?", "Block the outlets that covered you in a random share of runs and compare how often you're recommended with and without them. That's what an " ~ product_name ~ " experiment does."),
+  ("Is " ~ product_name ~ " a Profound or Peec alternative?", "For daily tracking, no. Use them. For deciding which sources deserve budget, yes, and many teams use both."),
+  ("Which AI do you test?", "Today, Claude Haiku 5.5 through the API with web search. Results in consumer apps can differ."),
+  ("How is this different from a citation report?", "A citation report counts which sites appear in answers. We remove a site and measure whether the answer changes."),
+] %}
+
+{% block content %}
+<header class="hero why-hero">
+  <h1>Pick the tool that <em>answers your question</em>.</h1>
+  <p class="lead">AI visibility tools answer different questions. Some track how often AI mentions you. Some audit where you stand. We test which of your sources changes the recommendation. Here's how to tell which one you need, including when it isn't us.</p>
+  <div class="why-actions">
+    <a class="btn btn-primary" href="#q">Find your question <span aria-hidden="true">↓</span></a>
+    <a class="btn" href="/methodology">Read the methodology</a>
+  </div>
+</header>
+
+<section class="section why-first" aria-labelledby="pays-title">
+  <h2 id="pays-title">Why it pays to know <em>which source carries the weight</em></h2>
+  <div class="why-pays">
+    <div class="why-points">
+      <div>
+        <h3>Buyers ask AI before they ask you.</h3>
+        <p>94% of B2B buyers now use AI somewhere in their buying process. When the AI builds a shortlist, the sites it reads decide whether you're on it.</p>
+        <small>Forrester, survey of ~18,000 buyers, January 2026.</small>
+      </div>
+      <div>
+        <h3>Your budget is spread across sources you can't rank.</h3>
+        <p>Review profiles, press, comparison articles and communities all cost money or time. Knowing that one source carries most of your recommendation and another carries none tells you where the next dollar goes.</p>
+      </div>
+      <div>
+        <h3>A site can be cited everywhere and change nothing.</h3>
+        <p>Citation counts show which sites appear next to your name. They can't show what happens when a site is gone. A test can.</p>
+      </div>
+      <div>
+        <h3>A number survives the budget meeting.</h3>
+        <p>“G2 is cited a lot” invites the next question. “Without G2, the AI recommends us 24 points less often, give or take 8” answers it.</p>
+      </div>
+    </div>
+    <figure class="why-chart" aria-labelledby="chart-title">
+      <div class="why-chart-head">
+        <h3 id="chart-title">What a result looks like</h3>
+        <span class="why-illus">Illustrative</span>
+      </div>
+      <p class="why-chart-cap">Drop in recommendation rate when each site is blocked</p>
+      <ul class="why-bars" style="--zero: {{ pos(0) }}%">
+        {%- for site, drop, placebo in example %}
+        <li class="why-bar{% if placebo %} why-bar-placebo{% endif %}">
+          <span class="why-bar-site">{{ site }}</span>
+          <span class="why-bar-track" aria-hidden="true">
+            <i style="left: {{ pos(0) }}%; width: {{ (drop / axis_span * 100)|round(1) }}%"></i>
+            <u style="left: {{ pos(drop - half) }}%; width: {{ (2 * half / axis_span * 100)|round(1) }}%"></u>
+          </span>
+          <span class="why-bar-value">{% if drop %}−{{ drop }} {{ "pt" if drop == 1 else "pts" }}{% else %}0 pts{% endif %}<span class="visually-hidden">, 95% interval from {{ drop - half }} to {{ drop + half }}</span></span>
+        </li>
+        {%- endfor %}
+      </ul>
+      <figcaption>Blue bar: how much less often the AI recommends you without that site. Black line: the 95% interval. If the line crosses zero, the effect could be noise. The placebo should sit at zero; if it doesn't, we rerun.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="q" aria-labelledby="q-title">
+  <h2 id="q-title">Start with your question</h2>
+  <div class="why-q">
+    <table>
+      <thead>
+        <tr><th scope="col">If you're asking…</th><th scope="col">You need</th><th scope="col">Tools that do it</th></tr>
+      </thead>
+      <tbody>
+        {%- for ask, need, tools, ours in questions %}
+        <tr{% if ours %} class="why-q-us"{% endif %}>
+          <th scope="row" class="why-q-ask">“{{ ask }}”</th>
+          <td class="why-q-need" data-label="You need">{{ need }}</td>
+          <td class="why-q-tools" data-label="Tools that do it">{{ tools }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="fit-title">
+  <h2 id="fit-title">When we're the right call, and when we aren't</h2>
+  <div class="why-two">
+    <div class="box us">
+      <h3>Use {{ product_name }} when</h3>
+      <dl>
+        <dt>You're about to renew review-site or PR budget.</dt>
+        <dd>Test whether G2, Capterra or last quarter's press coverage changes how often the AI recommends you, then decide.</dd>
+        <dt>Your dashboard says G2 is your top-cited source.</dt>
+        <dd>Being cited a lot and moving the answer are different things. We block the source in a random share of runs and measure the gap.</dd>
+        <dt>Your visibility score jumped and your boss wants to know why.</dt>
+        <dd>Every effect comes with a 95% interval and placebo controls, so you can tell a real change from the model being random.</dd>
+        <dt>An agency is pitching placements.</dt>
+        <dd>Test the outlets they already got you before you sign for more.</dd>
+      </dl>
+    </div>
+    <div class="box">
+      <h3>Pick something else when</h3>
+      <dl>
+        <dt>You need to watch AI answers every day.</dt>
+        <dd>We run one experiment per decision. Use a monitoring tool for trends and alerts.</dd>
+        <dt>You need ChatGPT, Gemini and Google AI Mode covered today.</dt>
+        <dd>We test Claude today. Monitoring tools cover 2 to 11 engines.</dd>
+        <dt>AI never mentions you yet.</dt>
+        <dd>An experiment would show zero everywhere. Start with an audit or with content. We check your baseline before you pay.</dd>
+        <dt>You want someone to do the PR or content work.</dt>
+        <dd>We measure. Agencies like Citant execute.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="vs-title">
+  <h2 id="vs-title">{{ product_name }} vs each alternative</h2>
+  <p class="section-lead">What each one does well, and when to use both. Prices from each vendor's public page, December 2026.</p>
+  <div class="why-vs">
+    {%- for name, body in alternatives %}
+    <article>
+      <h3><span class="why-vs-pre">{{ product_name }} vs</span> {{ name }}</h3>
+      <p>{{ body }}</p>
+    </article>
+    {%- endfor %}
+  </div>
+  <p class="cmp-why-link">See every feature and price side by side. <a href="/compare">Full comparison&nbsp;→</a></p>
+</section>
+
+<section class="section" aria-labelledby="together-title">
+  <h2 id="together-title">Track with one, <em>test with the other</em></h2>
+  <ol class="why-steps">
+    <li><h3>Monitor</h3><p>Your tracking tool shows which sites the AI cites when it talks about your category.</p></li>
+    <li><h3>Test</h3><p>Pick up to 10 of those sites. We block each one in a random share of runs and measure how your recommendation rate changes.</p></li>
+    <li><h3>Act and re-test</h3><p>Put budget where the effect is real. Six months later, re-test to check the change held.</p></li>
+  </ol>
+</section>
+
+<section class="section" aria-labelledby="faq-title">
+  <h2 id="faq-title">Questions people ask</h2>
+  <div class="why-faq">
+    {%- for question, answer in faq %}
+    <details{% if loop.first %} open{% endif %}>
+      <summary>{{ question }}</summary>
+      <p>{{ answer }}</p>
+    </details>
+    {%- endfor %}
+  </div>
+</section>
+
+<section class="section why-close" aria-labelledby="close-title">
+  <h2 id="close-title">Test the source before you fund it.</h2>
+  <p class="section-lead">One question, up to 10 sources, an interval for every one. Early-access pricing from $190.</p>
+  <div class="why-actions">
+    <a class="btn btn-primary" href="/#waitlist">Reserve an experiment</a>
+    <a class="btn" href="/methodology">Read the methodology</a>
+  </div>
+  <p class="why-micro">No payment now.</p>
+</section>
+{% endblock %}
