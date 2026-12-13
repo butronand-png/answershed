@@ -19,12 +19,15 @@ CREATE TABLE IF NOT EXISTS experiment (
     est_cost_usd  NUMERIC(10, 4),
     is_public     BOOLEAN NOT NULL DEFAULT FALSE,
     public_study  BOOLEAN NOT NULL DEFAULT FALSE,             -- lo creó scripts/create_study.py (R90)
+    search_country TEXT,                                      -- user_location (app/countries.py); NULL = no se fijó
     report        JSONB,
     error         TEXT,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     finished_at   TIMESTAMPTZ
 );
 ALTER TABLE experiment ADD COLUMN IF NOT EXISTS public_study BOOLEAN NOT NULL DEFAULT FALSE;
+-- Sin DEFAULT ni relleno: los experimentos de antes corrieron sin user_location y se quedan en NULL ("not set").
+ALTER TABLE experiment ADD COLUMN IF NOT EXISTS search_country TEXT;
 
 CREATE TABLE IF NOT EXISTS arm (
     id            BIGSERIAL PRIMARY KEY,

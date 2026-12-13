@@ -1,12 +1,13 @@
 """Lanza el estudio público de CRMs, lo lista en `/study` o lo exporta. En modo `live` gasta dinero.
 
-Uso: uv run python -m scripts.create_study [--yes-spend] [--base-url http://localhost:8000]
+Uso: uv run python -m scripts.create_study [--country US] [--yes-spend] [--base-url http://localhost:8000]
      uv run python -m scripts.create_study --publish ID [ID ...]
      uv run python -m scripts.create_study --export ID [ID ...] --out ARCHIVO.json
 
 Sin --publish ni --export, crea un experimento en modo estudio (sin marca, competidores ni fuentes) por cada pregunta
 de `data/study/crm_queries.txt` y lo encola para el worker, por el mismo camino que `scripts/launch.py` y el admin
-(`app.queue.create_and_enqueue`). Valida todas las preguntas antes de crear alguna y siempre imprime la estimación
+(`app.queue.create_and_enqueue`). --country es el país desde el que buscan todas sus corridas (por omisión US; solo
+los de `app.countries`). Valida todas las preguntas antes de crear alguna y siempre imprime la estimación
 total. En modo `live` sin --yes-spend solo imprime el plan y sale con 0, sin abrir la base ni la cola. Si el total
 pasa de MAX_DAILY_USD, avisa que el tope diario pausará el estudio (en `replay` no se gasta: no hay aviso). Imprime
 cada experimento en cuanto queda encolado; si crear o encolar uno falla, dice cuántos ya están en la cola (en `live`
@@ -36,6 +37,7 @@ import json
 from pathlib import Path
 
 from app.config import Settings, get_settings
+from app.countries import DEFAULT_SEARCH_COUNTRY, country_arg, search_location
 from app.inputs import ExperimentInputs, validate_experiment_inputs
 from app.store import Store
 from app.study import is_publishable
@@ -55,13 +57,16 @@ def read_queries(path: Path) -> list[str]:
     return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def study_inputs(queries: list[str], settings: Settings) -> list[ExperimentInputs]:
-    """Valida cada pregunta con las reglas del formulario, en modo estudio. Lanza `ValueError` con su número."""
+def study_inputs(queries: list[str], settings: Settings,
+                 country: str = DEFAULT_SEARCH_COUNTRY) -> list[ExperimentInputs]:
+    """Valida cada pregunta con las reglas del formulario, en modo estudio y con el mismo país de búsqueda. Lanza
+    `ValueError` con su número."""
     inputs = []
     for i, query in enumerate(queries, 1):
         try:
             inputs.append(validate_experiment_inputs(query=query, brand=None, aliases_text=None,
-                                                     competitors_text=None, sources_text=None, settings=settings))
+                                                     competitors_text=None, sources_text=None, settings=settings,
+                                                     country=country))
         except ValueError as e:
             raise ValueError(f"Question {i} is not valid: {e}") from None
     return inputs
@@ -122,18 +127,19 @@ async def _export(settings: Settings, ids: list[int]) -> tuple[list[dict], list[
         return await _dumps(store, ids)
 
 
-def _create_main(settings: Settings, yes_spend: bool, base_url: str) -> int:
+def _create_main(settings: Settings, yes_spend: bool, base_url: str, country: str = DEFAULT_SEARCH_COUNTRY) -> int:
     try:
         queries = read_queries(QUERIES)
         if not queries:
             raise ValueError(f"{QUERIES} has no questions.")
-        inputs = study_inputs(queries, settings)
+        inputs = study_inputs(queries, settings, country)
     except (OSError, ValueError) as e:
         print(e)
         return 1
     live = settings.engine_mode == "live"
     total = sum(x.est_cost_usd for x in inputs)
     print(f"Study: {len(inputs)} question{'' if len(inputs) == 1 else 's'} in {settings.engine_mode} mode.")
+    print(f"Search country: {search_location(country)}.")
     for i, x in enumerate(inputs, 1):
         print(f"  {i}. {x.query} (about {x.est_cost_usd:.2f} USD)")
     if not live:
@@ -188,6 +194,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="escribe en --out los volcados de estos experimentos del estudio (terminados, con "
                              "reporte); el archivo va al repo público")
     ap.add_argument("--out", type=Path, help="el archivo .json de --export")
+    ap.add_argument("--country", type=country_arg, default=DEFAULT_SEARCH_COUNTRY,
+                    help="país de búsqueda de todo el estudio, ISO de dos letras (US, MX, ...); por omisión US")
     ap.add_argument("--yes-spend", action="store_true", help="confirma el gasto en modo live")
     ap.add_argument("--base-url", default="http://localhost:8000")
     args = ap.parse_args(argv)
@@ -199,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         return _publish_main(settings, list(dict.fromkeys(args.publish)))
     if args.export:
         return _export_main(settings, list(dict.fromkeys(args.export)), args.out)
-    return _create_main(settings, args.yes_spend, args.base_url)
+    return _create_main(settings, args.yes_spend, args.base_url, args.country)
 
 
 if __name__ == "__main__":

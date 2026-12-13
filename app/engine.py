@@ -22,6 +22,7 @@ class RunRequest:
     idx: int
     blocked: tuple[str, ...] = ()
     search: bool = True
+    country: str | None = None  # el país de búsqueda del experimento (app.countries); None = sin user_location
 
 
 @dataclass
@@ -76,19 +77,22 @@ class ClaudeEngine:
         self.max_uses = max_uses
         self.max_tokens = max_tokens
 
-    def tool(self, blocked: tuple[str, ...] | list[str] = ()) -> dict:
+    def tool(self, blocked: tuple[str, ...] | list[str] = (), country: str | None = None) -> dict:
         t: dict = {"type": self.tool_version, "name": "web_search", "max_uses": self.max_uses}
         if self.tool_version != "web_search_20250305":
             t["allowed_callers"] = ["direct"]  # resultados crudos, sin filtrado por código
         if blocked:
             t["blocked_domains"] = list(blocked)
+        if country:
+            # Buscar como si fuera desde ese país. Sin país no se manda: el proveedor usa su ubicación por omisión.
+            t["user_location"] = {"type": "approximate", "country": country}
         return t
 
     async def run(self, req: RunRequest) -> RunResult:
         messages: list = [{"role": "user", "content": req.query}]
         base: dict = {"model": self.model, "max_tokens": self.max_tokens}
         if req.search:
-            base["tools"] = [self.tool(req.blocked)]
+            base["tools"] = [self.tool(req.blocked, req.country)]
         blocks: list = []
         usage = Usage()
         cost = 0.0
@@ -174,6 +178,7 @@ class ReplayEngine:
         return cls([json.loads(line) for line in lines if line.strip()])
 
     async def run(self, req: RunRequest) -> RunResult:
+        # El país no cuenta: la grabación ya trae lo que se buscó.
         recs = self._by_key.get((req.query, req.arm_code))
         if not recs:
             raise ReplayMiss(f"no recorded run for arm {req.arm_code!r} and query {req.query!r}")

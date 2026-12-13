@@ -18,6 +18,7 @@
     <dt>Sources</dt>
     <dd>{% if exp.sources %}{{ exp.sources | join(", ") }}{% else %}None: the 5 domains Claude retrieves most in the baseline{% endif %}</dd>
     <dt>Engine</dt><dd>{{ exp.engine_mode }} · {{ exp.model }} · {{ exp.tool_version }}</dd>
+    <dt>Search country</dt><dd>{{ search_location }}</dd>
     {% if exp.est_cost_usd is not none %}<dt>Estimated cost</dt><dd>{{ "%.2f"|format(exp.est_cost_usd) }} USD</dd>{% endif %}
     <dt>Created</dt><dd>{{ exp.created_at.strftime("%Y-%m-%d %H:%M %Z") }}</dd>
   </dl>
