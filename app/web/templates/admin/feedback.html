@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}Feedback · {{ product_name }}{% endblock %}
+{% block home %}/admin{% endblock %}
+{% block nav %}{% include "admin/_nav.html" %}{% endblock %}
+{% block content %}
+{# La moderación del tablero. El texto de una idea sale escapado (autoescape, nunca |safe) y nunca como enlace. #}
+{% set csrf = csrf_token(request) %}
+{% macro status_options(selected) -%}
+{% for key, label in idea_status_labels.items() %}<option value="{{ key }}"{% if key == selected %} selected{% endif %}>{{ label }}</option>{% endfor %}
+{%- endmacro %}
+{% macro edit_and_delete(idea, csrf) -%}
+<details class="admin-more">
+  <summary>Edit</summary>
+  <form method="post" action="/admin/feedback/{{ idea.id }}/edit">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field">
+      <label for="title-{{ idea.id }}">Title</label>
+      <input id="title-{{ idea.id }}" name="title" type="text" minlength="{{ title_min }}" maxlength="{{ title_max }}" required value="{{ idea.title }}">
+    </div>
+    <div class="field">
+      <label for="body-{{ idea.id }}">Description</label>
+      <textarea id="body-{{ idea.id }}" name="body" rows="4" maxlength="{{ body_max }}">{{ idea.body }}</textarea>
+    </div>
+    <button type="submit">Save</button>
+  </form>
+</details>
+<details class="admin-more">
+  <summary>Delete</summary>
+  <form method="post" action="/admin/feedback/{{ idea.id }}/delete">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <p class="hint">This deletes the idea and its votes for good.</p>
+    <button type="submit" class="danger">Delete for good</button>
+  </form>
+</details>
+{%- endmacro %}
+<div class="page-head">
+  <h1>Feedback</h1>
+  <a class="button secondary" href="/feedback">View the public board</a>
+</div>
+{% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+
+<section class="card">
+  <h2>Pending ({{ pending | length }})</h2>
+  {% for idea in pending %}
+  <article class="admin-idea" id="idea-{{ idea.id }}">
+    <h3 class="idea-title">{{ idea.title }}</h3>
+    <dl class="facts">
+      <dt>Email</dt><dd>{{ idea.email or "—" }}</dd>
+      <dt>Sent</dt><dd>{{ idea.created_at.strftime("%Y-%m-%d %H:%M") }}</dd>
+    </dl>
+    {% if idea.body %}<p class="idea-body">{{ idea.body }}</p>{% endif %}
+    <div class="actions">
+      <form method="post" action="/admin/feedback/{{ idea.id }}/approve">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit">Approve</button>
+      </form>
+      <form method="post" action="/admin/feedback/{{ idea.id }}/reject">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="secondary">Reject</button>
+      </form>
+    </div>
+    {{ edit_and_delete(idea, csrf) }}
+  </article>
+  {% else %}
+  <p class="muted">Nothing to review.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Published ({{ published | length }})</h2>
+  {% for idea in published %}
+  <article class="admin-idea" id="idea-{{ idea.id }}">
+    <h3 class="idea-title">{{ idea.title }}</h3>
+    <p class="idea-meta"><span class="status idea-status-{{ idea.status }}">{{ idea_status_labels[idea.status] }}</span> · {{ idea.votes }} {{ "vote" if idea.votes == 1 else "votes" }}{% if idea.from_team %} · <span class="idea-team">From the team</span>{% endif %}</p>
+    {% if idea.email %}<p class="hint">{{ idea.email }}</p>{% endif %}
+    {% if idea.body %}<p class="idea-body">{{ idea.body }}</p>{% endif %}
+    <form class="actions" method="post" action="/admin/feedback/{{ idea.id }}/status">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="visually-hidden" for="status-{{ idea.id }}">Status</label>
+      <select id="status-{{ idea.id }}" name="status">{{ status_options(idea.status) }}</select>
+      <button type="submit" class="secondary">Change status</button>
+    </form>
+    {{ edit_and_delete(idea, csrf) }}
+  </article>
+  {% else %}
+  <p class="muted">No published ideas yet.</p>
+  {% endfor %}
+</section>
+
+<section class="card" id="team">
+  <h2>Add an idea from the team</h2>
+  <p class="hint">It goes live right away, marked "From the team", with 0 votes and no email.</p>
+  <form method="post" action="/admin/feedback/team">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field">
+      <label for="team-title">Title</label>
+      <input id="team-title" name="title" type="text" minlength="{{ title_min }}" maxlength="{{ title_max }}" required value="{{ team.title }}">
+    </div>
+    <div class="field">
+      <label for="team-body">Description <span class="muted">(optional)</span></label>
+      <textarea id="team-body" name="body" rows="3" maxlength="{{ body_max }}">{{ team.body }}</textarea>
+    </div>
+    <div class="field">
+      <label for="team-status">Status</label>
+      <select id="team-status" name="status">{{ status_options(team.status) }}</select>
+    </div>
+    <button type="submit">Publish</button>
+  </form>
+</section>
+{% endblock %}

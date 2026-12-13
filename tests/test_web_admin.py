@@ -1,4 +1,5 @@
-"""Admin web: acceso, CSRF, formulario con estimación, progreso, reanudar, cancelar, publicar y CSV.
+"""Admin web: acceso, CSRF, formulario con estimación, progreso, reanudar, cancelar, publicar, CSV y la moderación del
+tablero de feedback.
 
 Las pruebas usan httpx con ASGITransport (no corre el lifespan: todo va inyectado), el Store real de pruebas,
 `MemoryQueue` y `MemoryHits`. Ninguna toca la API de Anthropic ni Redis.
@@ -935,3 +936,204 @@ async def test_runs_csv_header(store, tmp_path):
         f"{eid}|SB|0": ("SB", "no_search", "0", "pending", "", "", "", "", "", "0.000000"),
         f"{eid}|SRC:g2.com|0": ("SRC:g2.com", "source", "0", "ok", "0", "2", "1", "1", "end_turn", "0.010000"),
     }
+
+
+# --- Tablero de feedback: moderación ---
+
+FEEDBACK_ACTIONS = ("approve", "reject", "status", "edit", "delete")
+
+
+async def _idea(store, *, title: str = "An idea", body: str = "", email: str | None = "ana@example.com",
+                status: str = "pending", from_team: bool = False) -> int:
+    iid = await store.add_idea(title=title, body=body, email=email, consent_text="consent", ip_hash="h",
+                               from_team=from_team)
+    if status != "pending":
+        assert await store.set_idea_status(iid, status)
+    return iid
+
+
+async def _board(app) -> str:
+    """La página pública /feedback, desde un cliente sin sesión."""
+    async with _client(app, ip="198.51.100.20") as anon:
+        r = await anon.get("/feedback")
+    assert r.status_code == 200
+    return r.text
+
+
+@pytest.mark.db
+async def test_feedback_admin_requires_login(store, tmp_path):
+    iid = await _idea(store)
+    async with _client(_app(store, tmp_path)) as c:
+        r = await c.get("/admin/feedback")
+        assert (r.status_code, r.headers["location"]) == (303, "/admin/login")
+        token = await csrf(c, "/admin/login")  # con un token válido, pero sin sesión de admin
+        data = {"csrf": token, "status": "planned", "title": "Hijacked title", "body": ""}
+        for path in [f"/admin/feedback/{iid}/{a}" for a in FEEDBACK_ACTIONS] + ["/admin/feedback/team"]:
+            r = await c.post(path, data=data)
+            assert (r.status_code, r.headers["location"]) == (303, "/admin/login"), path
+    idea = await store.idea(iid)
+    assert (idea["status"], idea["title"]) == ("pending", "An idea")
+    assert len(await store.idea_titles()) == 1
+
+
+@pytest.mark.db
+async def test_feedback_admin_actions_require_csrf(store, tmp_path):
+    iid = await _idea(store)
+    async with _client(_app(store, tmp_path)) as c:
+        await login(c)
+        base = {"status": "planned", "title": "Hijacked title", "body": ""}
+        for path in [f"/admin/feedback/{iid}/{a}" for a in FEEDBACK_ACTIONS] + ["/admin/feedback/team"]:
+            for data in (base, {**base, "csrf": ""}, {**base, "csrf": "not-the-token"}):
+                assert (await c.post(path, data=data)).status_code == 403, (path, data.get("csrf"))
+    idea = await store.idea(iid)
+    assert (idea["status"], idea["title"]) == ("pending", "An idea")
+    assert len(await store.idea_titles()) == 1
+
+
+@pytest.mark.db
+async def test_feedback_admin_shows_pending_with_email(store, tmp_path):
+    await _idea(store, title="Export to Sheets", body="A tab per arm.", email="ana@example.com")
+    await _idea(store, title="Slack alerts", email="luis@example.com", status="planned")
+    await _idea(store, title="Spam spam spam", email="spam@example.com", status="rejected")
+    async with _client(_app(store, tmp_path)) as c:
+        await login(c)
+        r = await c.get("/admin/feedback")
+    assert r.status_code == 200 and "<title>Feedback · Acme</title>" in r.text
+    assert r.headers["cache-control"] == "no-store"
+    page = html.unescape(r.text)
+    assert "Pending" in page and "Published" in page
+    pending, published = page.split("Published", 1)
+    assert "Export to Sheets" in pending and "A tab per arm." in pending and "ana@example.com" in pending
+    assert "Slack alerts" in published and "Planned" in published
+    assert "Spam spam spam" not in page and "spam@example.com" not in page  # las rechazadas no salen
+    assert not [w for w in FORBIDDEN if w in page.lower()]
+
+
+@pytest.mark.db
+async def test_approve_reject_status_edit_delete(store, tmp_path):
+    app = _app(store, tmp_path)
+    a = await _idea(store, title="Export to Sheets")
+    b = await _idea(store, title="Spam spam spam")
+    assert "Export to Sheets" not in await _board(app)
+    async with _client(app) as c:
+        await login(c)
+        token = await csrf(c, "/admin/feedback")
+
+        async def post(path: str, **data) -> None:
+            r = await c.post(path, data={"csrf": token, **data})
+            assert (r.status_code, r.headers["location"]) == (303, "/admin/feedback"), (path, r.text)
+
+        await post(f"/admin/feedback/{a}/approve")
+        idea = await store.idea(a)
+        assert idea["status"] == "under_review" and idea["approved_at"] is not None
+        assert "Export to Sheets" in await _board(app)
+
+        await post(f"/admin/feedback/{a}/status", status="planned")
+        assert (await store.idea(a))["status"] == "planned"
+        await post(f"/admin/feedback/{a}/approve")  # una pestaña vieja: aprobar no la regresa a under_review
+        assert (await store.idea(a))["status"] == "planned"
+        assert "Export to Sheets" in html.unescape((await c.get("/feedback?status=planned")).text)
+
+        await post(f"/admin/feedback/{a}/edit", title="  Export to Google Sheets  ", body="One tab\r\nper arm.")
+        idea = await store.idea(a)
+        assert (idea["title"], idea["body"], idea["status"]) == ("Export to Google Sheets", "One tab\nper arm.",
+                                                                 "planned")
+        board = html.unescape(await _board(app))
+        assert "Export to Google Sheets" in board and "Export to Sheets" not in board
+
+        await post(f"/admin/feedback/{b}/reject")
+        assert (await store.idea(b))["status"] == "rejected"
+        assert "Spam spam spam" not in await _board(app)
+        assert "Spam spam spam" not in (await c.get("/admin/feedback")).text
+
+        assert await store.toggle_vote(a, "voter-1") == (True, 1)
+        await post(f"/admin/feedback/{a}/delete")
+        assert await store.idea(a) is None
+        assert "Export to Google Sheets" not in html.unescape(await _board(app))
+        await post(f"/admin/feedback/{a}/delete")  # un doble clic: borrar lo ya borrado no es un error
+
+        for action in ("approve", "reject", "status", "edit"):  # una idea que no existe
+            for missing in (a, 2**63):
+                r = await c.post(f"/admin/feedback/{missing}/{action}",
+                                 data={"csrf": token, "status": "planned", "title": "A good title", "body": ""})
+                assert r.status_code == 404, (action, missing)
+        assert (await c.post("/admin/feedback/abc/approve", data={"csrf": token})).status_code == 400
+
+
+@pytest.mark.db
+async def test_invalid_status_or_empty_title_is_400(store, tmp_path):
+    iid = await _idea(store, title="Export to Sheets", body="Original.")
+    async with _client(_app(store, tmp_path)) as c:
+        await login(c)
+        token = await csrf(c, "/admin/feedback")
+        for status in ("pending", "rejected", "bogus", ""):
+            r = await c.post(f"/admin/feedback/{iid}/status", data={"csrf": token, "status": status})
+            assert r.status_code == 400, status
+            r = await c.post("/admin/feedback/team", data={"csrf": token, "status": status, "title": "A team idea"})
+            assert r.status_code == 400, status
+        bad = [("", "", "Title must be 4 to 90 characters."), ("   abc ", "", "Title must be 4 to 90 characters."),
+               ("x" * 91, "", "Title must be 4 to 90 characters."), ("Bad\x00title", "", "Please enter a valid title."),
+               ("A good title", "y" * 1001, "Description must be at most 1,000 characters."),
+               ("A good title", "bad\x07body", "Please enter a valid description.")]
+        for title, body, message in bad:
+            r = await c.post(f"/admin/feedback/{iid}/edit", data={"csrf": token, "title": title, "body": body})
+            assert r.status_code == 400 and message in html.unescape(r.text), (title, body)
+            r = await c.post("/admin/feedback/team",
+                             data={"csrf": token, "title": title, "body": body, "status": "planned"})
+            assert r.status_code == 400 and message in html.unescape(r.text), (title, body)
+        # Cuenta caracteres, no bytes: 90 emojis pasan.
+        r = await c.post(f"/admin/feedback/{iid}/edit", data={"csrf": token, "title": "🙂" * 90, "body": ""})
+        assert r.status_code == 303
+    idea = await store.idea(iid)
+    assert (idea["status"], idea["title"], idea["body"]) == ("pending", "🙂" * 90, "")
+    assert len(await store.idea_titles()) == 1  # ningún envío al equipo con error creó una idea
+
+
+@pytest.mark.db
+async def test_team_idea_is_published_with_badge(store, tmp_path):
+    app = _app(store, tmp_path)
+    async with _client(app) as c:
+        await login(c)
+        token = await csrf(c, "/admin/feedback")
+        r = await c.post("/admin/feedback/team", data={"csrf": token, "title": " Test Mistral too ",
+                                                        "body": "Run the same experiment on another model.",
+                                                        "status": "planned"})
+        assert (r.status_code, r.headers["location"]) == (303, "/admin/feedback")
+        admin_page = html.unescape((await c.get("/admin/feedback")).text)
+    [idea] = await store.published_ideas_admin()
+    assert (idea["title"], idea["body"], idea["status"], idea["from_team"], idea["email"], idea["votes"]) == (
+        "Test Mistral too", "Run the same experiment on another model.", "planned", True, None, 0)
+    assert idea["approved_at"] is not None and await store.count_pending_ideas() == 0
+    board = html.unescape(await _board(app))
+    assert "Test Mistral too" in board and "From the team" in board
+    assert "Test Mistral too" in admin_page and "From the team" in admin_page
+
+
+@pytest.mark.db
+async def test_admin_escapes_idea_text(store, tmp_path):
+    await _idea(store, title="<img src=x onerror=alert(1)>", body="<script>alert(2)</script> https://evil.example/x")
+    await _idea(store, title="<b>published</b>", status="shipped")
+    async with _client(_app(store, tmp_path)) as c:
+        await login(c)
+        page = (await c.get("/admin/feedback")).text
+    assert "&lt;img src=x onerror=alert(1)&gt;" in page and "<img src=x" not in page
+    assert "&lt;script&gt;alert(2)&lt;/script&gt;" in page and "<script>alert(2)" not in page
+    assert "&lt;b&gt;published&lt;/b&gt;" in page and "<b>published" not in page
+    assert 'href="https://evil.example' not in page
+
+
+@pytest.mark.db
+async def test_nav_shows_pending_count(store, tmp_path):
+    eid = await _experiment(store)
+    async with _client(_app(store, tmp_path)) as c:
+        await login(c)
+        assert 'href="/admin/feedback">Feedback</a>' in (await c.get("/admin")).text  # sin pendientes, sin número
+        first = await _idea(store)
+        await _idea(store)
+        await _idea(store, status="planned")
+        await _idea(store, status="rejected")
+        for path in ("/admin", "/admin/new", f"/admin/experiments/{eid}", "/admin/feedback"):
+            assert "Feedback (2)" in (await c.get(path)).text, path
+        token = await csrf(c, "/admin/feedback")
+        assert (await c.post(f"/admin/feedback/{first}/approve", data={"csrf": token})).status_code == 303
+        assert "Feedback (1)" in (await c.get("/admin")).text

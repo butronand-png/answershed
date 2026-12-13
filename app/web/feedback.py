@@ -103,6 +103,21 @@ def _normalize_body(body: str) -> str:
     return body.replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
+def idea_text_error(title: str, body: str) -> str | None:
+    """Las reglas del título y la descripción de una idea, ya sin espacios en los extremos y con la descripción
+    normalizada (`_normalize_body`): el mensaje del primer error, o None. Las usan el formulario público y el admin
+    (editar y las ideas del equipo). Cada longitud cuenta caracteres, no bytes."""
+    if _has_control_chars(title):
+        return TITLE_CHARS_MESSAGE
+    if not TITLE_MIN <= len(title) <= TITLE_MAX:
+        return TITLE_MESSAGE
+    if _has_control_chars(body.replace("\n", "")):
+        return BODY_CHARS_MESSAGE
+    if len(body) > BODY_MAX:
+        return BODY_MESSAGE
+    return None
+
+
 @feedback_router.post("/feedback/ideas")
 async def submit_idea(request: Request, title: Annotated[str, Form()] = "", body: Annotated[str, Form()] = "",
                       email: Annotated[str, Form()] = "", consent: Annotated[str, Form()] = "",
@@ -132,14 +147,8 @@ async def submit_idea(request: Request, title: Annotated[str, Form()] = "", body
         return await invalid(CONSENT_MESSAGE)
     if len(email) > EMAIL_MAX or _has_control_chars(email) or not EMAIL.fullmatch(email):
         return await invalid(EMAIL_MESSAGE)
-    if _has_control_chars(title):
-        return await invalid(TITLE_CHARS_MESSAGE)
-    if not TITLE_MIN <= len(title) <= TITLE_MAX:
-        return await invalid(TITLE_MESSAGE)
-    if _has_control_chars(body.replace("\n", "")):
-        return await invalid(BODY_CHARS_MESSAGE)
-    if len(body) > BODY_MAX:
-        return await invalid(BODY_MESSAGE)
+    if (text_error := idea_text_error(title, body)) is not None:
+        return await invalid(text_error)
     await store_of(request).add_idea(title=title, body=body, email=email, consent_text=FEEDBACK_CONSENT_TEXT,
                                      ip_hash=ip_hash)
     return render(request, "feedback_done.html")

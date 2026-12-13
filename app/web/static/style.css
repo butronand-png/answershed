@@ -204,6 +204,15 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 .idea-status-planned { background: #dbe7fe; color: #1e3a8a; }
 .idea-status-in_progress { background: #fef0c7; color: #7a2e0e; }
 .idea-status-shipped { background: #dcfae6; color: #085d3a; }
+/* La moderación en el admin: una idea por bloque, separadas por una línea. */
+.admin-idea + .admin-idea { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
+.admin-idea .facts { margin-bottom: 8px; }
+.admin-more { margin-top: 12px; }
+.admin-more summary { cursor: pointer; color: var(--accent); }
+.admin-more form { margin-top: 12px; }
+select {
+  font: inherit; color: inherit; background: #fff; padding: 8px 10px; border: 1px solid #b8bfca; border-radius: 6px;
+}
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
