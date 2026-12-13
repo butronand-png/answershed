@@ -91,7 +91,7 @@ Tus commits deben quedar **con tu propia cuenta de GitHub**: son la evidencia de
 
 **Opción A: desde la página de GitHub (la más sencilla).**
 
-1. Entra al repositorio https://github.com/butronand-png/proyecto-final-fdd con tu cuenta.
+1. Entra al repositorio https://github.com/butronand-png/answershed con tu cuenta.
 2. Abre la carpeta `data/labels`.
 3. Haz clic en **Add file → Upload files** y arrastra `etiquetas_emiliano.csv`.
 4. Abajo, en "Commit changes", elige **Create a new branch for this commit and start a pull request**, y escribe el nombre `etiquetas-emiliano`.
@@ -104,7 +104,7 @@ Si más adelante quieres entregar una versión más completa, vuelve a subir el 
 **Opción B: con git.**
 
 ```bash
-git clone https://github.com/butronand-png/proyecto-final-fdd.git
+git clone https://github.com/butronand-png/answershed.git
 cd proyecto-final-fdd
 git switch -c etiquetas-emiliano
 # copia tu archivo a data/labels/etiquetas_emiliano.csv

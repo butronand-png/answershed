@@ -23,7 +23,7 @@ Así mide qué fuentes cambian de verdad la recomendación y cuáles solo aparec
 - un estudio público sobre CRMs;
 - un modo de repetición con datos grabados, para que la demo funcione sin internet.
 
-Usa temas del curso: APIs, concurrencia con límite de tasa, cola de trabajos, SQL y Docker. Repositorio: https://github.com/butronand-png/proyecto-final-fdd
+Usa temas del curso: APIs, concurrencia con límite de tasa, cola de trabajos, SQL y Docker. Repositorio: https://github.com/butronand-png/answershed
 
 **Preguntas:**
 1. ¿Autoriza el tema?

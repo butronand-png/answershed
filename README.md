@@ -138,7 +138,7 @@ These steps need a server and a domain.
 
    ```bash
    curl -fsSL https://get.docker.com | sh
-   git clone https://github.com/butronand-png/proyecto-final-fdd.git
+   git clone https://github.com/butronand-png/answershed.git
    cd proyecto-final-fdd
    cp .env.example .env
    chmod 600 .env
