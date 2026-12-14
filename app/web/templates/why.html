@@ -28,7 +28,7 @@
    "Peec AI, Otterly, Profound, Semrush, Ahrefs Brand Radar, Scrunch, AthenaHQ, Evertune", false),
   ("Where do we stand today, and what should we fix first?", "An audit", "Citant, Avante Visibility", false),
   ("Will this change to our own pages bring more AI traffic?", "A/B testing on your site", "SearchPilot", false),
-  ("Does G2, or that press placement, actually change the AI's answer?", "A source experiment", product_name, true),
+  ("Does G2, or that press coverage, actually change the AI's answer?", "A source experiment", product_name, true),
 ] %}
 
 {% set alternatives = [
@@ -42,17 +42,18 @@
 ] %}
 
 {% set faq = [
-  ("Does G2 affect AI recommendations?", "It depends on your category and the AI. Being cited and changing the answer can differ. The only way to know for your brand is to test it."),
-  ("How do I measure whether PR changes AI answers?", "Block the outlets that covered you in a random share of runs and compare how often you're recommended with and without them. That's what an " ~ product_name ~ " experiment does."),
+  ("Does G2 affect AI recommendations?", "It depends on the question and the AI. In our CRM test, Claude didn't read g2.com in any of 200 baseline runs, and blocking it didn't change Insightly's rate beyond noise. In another category, G2 could carry real weight. The free baseline check shows whether Claude reads G2 for your buying question, and an experiment shows whether it changes the answer."),
+  ("How do I measure whether PR changes AI answers?", "First check whether Claude reads the outlets that covered you when buyers ask your question. If it does, block them in a random share of runs and compare how often you're recommended with and without them. That's what an " ~ product_name ~ " experiment does."),
+  ("Why does AI recommend a competitor with fewer reviews?", "We can't say for your category without looking. In our CRM test, almost every page Claude read was a “best CRM” list, and the same ten lists came up in 196 of 200 baseline runs. The free baseline check shows which sites Claude reads for your buying question. An experiment's report also shows how blocking each tested source changes your competitors' rates."),
   ("Is " ~ product_name ~ " a Profound or Peec alternative?", "For daily tracking, no. Use them. For deciding which sources deserve budget, yes, and you can use both."),
-  ("Which AI do you test?", "Today, Claude Haiku 5.5 through the API with web search. Results in consumer apps can differ."),
+  ("Which AI do you test?", "Today, Claude Haiku 5.5 through the API, with web search. A result for one model says little about another, so we don't extend it to the Claude apps or to other AI assistants."),
   ("How is this different from a citation report?", "A citation report counts which sites appear in answers. We remove a site and measure whether the answer changes."),
 ] %}
 
 {% block content %}
 <header class="hero why-hero">
   <h1>Pick the tool that <em>answers your question</em>.</h1>
-  <p class="lead">AI visibility tools answer different questions. Some track how often AI mentions you. Some audit where you stand. We test which of your sources changes the recommendation. Here's how to tell which one you need, including when it isn't us.</p>
+  <p class="lead">AI visibility tools answer different questions. Some track how often AI mentions you. Some audit where you stand. We test whether a specific source, like G2 or last quarter's press coverage, changes how often Claude recommends you. Here's how to tell which one you need, including when it isn't us.</p>
   <div class="why-actions">
     <a class="btn btn-primary" href="#q">Find your question <span aria-hidden="true">↓</span></a>
     <a class="btn" href="/methodology">Read the methodology</a>
@@ -69,12 +70,12 @@
         <small>Forrester, survey of ~18,000 buyers, January 2026.</small>
       </div>
       <div>
-        <h3>Your budget is spread across sources you can't rank.</h3>
-        <p>Review profiles, press, comparison articles and communities all cost money or time. Knowing that one source carries most of your recommendation and another carries none tells you where the next dollar goes.</p>
+        <h3>The advice on G2 points both ways.</h3>
+        <p>You've heard that review sites feed AI answers, and you've heard that G2 barely shows up. In our CRM test, Claude didn't read g2.com, capterra.com or reddit.com in any of 200 baseline runs. Another category could look different. The free baseline check shows what Claude reads for yours before you pay.</p>
       </div>
       <div>
-        <h3>A site can be cited everywhere and change nothing.</h3>
-        <p>Citation counts show which sites appear next to your name. They can't show what happens when a site is gone. A test can.</p>
+        <h3>A site can show up in every run and still not move your rate.</h3>
+        <p>Claude read nethunt.com and workspace369.com in all 200 baseline runs, so a report of pages read would put both at the top. When we blocked either one, Insightly's rate stayed within noise.</p>
       </div>
       <div>
         <h3>A number survives the budget meeting.</h3>
@@ -99,7 +100,7 @@
         </li>
         {%- endfor %}
       </ul>
-      <figcaption>Bar: change in how often Claude recommended Insightly when that site was blocked. Black line: the 95% interval. Blue: moved the rate beyond noise, after adjusting for testing 10 sources. Claude retrieved all five sites in each of the 200 baseline runs, and only two moved the rate. The placebo blocks 16 sites that never appeared, so it shows ordinary run-to-run noise. Insightly is not a client; we picked it to test the method.</figcaption>
+      <figcaption>Bar: change in how often Claude recommended Insightly when that site was blocked. Black line: the 95% interval. Blue: moved the rate beyond noise, after adjusting for testing 10 sources. Claude retrieved all five sites in each of the 200 baseline runs, and only two moved the rate. The placebo blocks 16 sites that didn't appear in the baseline, so it shows ordinary run-to-run noise. Insightly is not a client; we picked it to test the method.</figcaption>
     </figure>
   </div>
 </section>
@@ -131,14 +132,14 @@
     <div class="box us">
       <h3>Use {{ product_name }} when</h3>
       <dl>
+        <dt>Claude already recommends you for your buying question.</dt>
+        <dd>Then there's a rate to measure, and the free baseline check confirms it before you pay. We block up to 10 of the sites Claude reads, each in its own share of runs, and measure how your rate changes without each one.</dd>
         <dt>You're about to renew review-site or PR budget.</dt>
-        <dd>Test whether G2, Capterra or last quarter's press coverage changes how often the AI recommends you, then decide.</dd>
-        <dt>Your dashboard says G2 is your top-cited source.</dt>
-        <dd>Being cited a lot and moving the answer are different things. We block the source in a random share of runs and measure the gap.</dd>
-        <dt>Your visibility score jumped and your boss wants to know why.</dt>
-        <dd>Every effect comes with a 95% interval and placebo controls, so you can tell a real change from the model being random.</dd>
-        <dt>An agency is pitching placements.</dt>
-        <dd>Test the outlets they already got you before you sign for more.</dd>
+        <dd>Check whether Claude reads G2, Capterra or last quarter's coverage for your buying question at all. Then test the ones it does.</dd>
+        <dt>An agency or consultant is pitching AEO or GEO work.</dt>
+        <dd>Before you sign, find out which sites your rate depends on today. After their work, the Re-test measures again.</dd>
+        <dt>You made a change and want to know if it worked.</dt>
+        <dd>If Claude reads the new page or coverage, an experiment measures how your rate changes without it today. If you plan more changes, the Re-test measures again within six months.</dd>
       </dl>
     </div>
     <div class="box">
@@ -146,10 +147,10 @@
       <dl>
         <dt>You need to watch AI answers every day.</dt>
         <dd>We run one experiment per decision. Use a monitoring tool for trends and alerts.</dd>
-        <dt>You need ChatGPT, Gemini and Google AI Mode covered today.</dt>
-        <dd>We test Claude today. Monitoring tools cover 2 to 11 engines.</dd>
-        <dt>AI never mentions you yet.</dt>
-        <dd>An experiment would show zero everywhere. Start with an audit or with content. We check your baseline before you pay.</dd>
+        <dt>You need AI assistants other than Claude covered today.</dt>
+        <dd>We test Claude today. Monitoring tools cover 2 to 26 AI engines, depending on the tool and plan.</dd>
+        <dt>Claude doesn't recommend you yet.</dt>
+        <dd>With no rate yet, an experiment has little to measure, so we won't sell you one. Your free baseline check still shows which sites Claude reads for your question, and an audit can show where you stand across your category.</dd>
         <dt>You want someone to do the PR or content work.</dt>
         <dd>We measure. Agencies like Citant execute.</dd>
       </dl>
@@ -174,7 +175,7 @@
   <h2 id="together-title">Track with one, <em>test with the other</em></h2>
   <ol class="why-steps">
     <li><h3>Monitor</h3><p>Your tracking tool shows which sites the AI cites when it talks about your category.</p></li>
-    <li><h3>Test</h3><p>Pick up to 10 of those sites. We block each one in a random share of runs and measure how your recommendation rate changes.</p></li>
+    <li><h3>Test</h3><p>Start with the free baseline check. If Claude recommends you, pick up to 10 sites from your tracking tool's list or from the check. We block each one in a random share of runs and measure how your recommendation rate changes.</p></li>
     <li><h3>Act and re-test</h3><p>Put budget where the effect is real. After you act, re-test within six months to see whether the new source carries weight.</p></li>
   </ol>
 </section>
@@ -193,7 +194,7 @@
 
 <section class="section why-close" aria-labelledby="close-title">
   <h2 id="close-title">Test the source before you fund it.</h2>
-  <p class="section-lead">One question, an interval for every source. 3 sources for $190, or 10 for $490.</p>
+  <p class="section-lead">Start with a free baseline check of your buying question. Then test up to 3 sources for $190, or up to 10 for $490.</p>
   <div class="why-actions">
     <a class="btn btn-primary" href="/#waitlist">Reserve an experiment</a>
     <a class="btn" href="/methodology">Read the methodology</a>
