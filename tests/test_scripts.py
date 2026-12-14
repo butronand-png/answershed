@@ -752,7 +752,7 @@ def test_import_reports_rejects_a_non_array(tmp_path, capsys):
 
 # §5.7 de la spec: título → (descripción, estado sin --shipped).
 SEEDED_IDEAS = {
-    "Test ChatGPT too": ("Run the same experiment on OpenAI's model.", "in_progress"),
+    "Test a second AI model": ("Run the same experiment on a second model from another AI developer.", "in_progress"),
     "Test Gemini and Google AI Mode": ("See which sources move Google's AI answers.", "under_review"),
     "Compare engines side by side": ("The same sources, tested on two AIs in one report.", "under_review"),
     "Measure a competitor's sources": ("See which sites carry a rival's recommendation.", "planned"),
@@ -786,6 +786,21 @@ async def test_seed_feedback_is_idempotent(store, monkeypatch, capsys, shipped):
     assert len(ideas) == 8 and all(i["votes"] == 0 for i in ideas)
 
 
+@pytest.mark.db
+async def test_seed_feedback_renames_the_old_second_model_idea(store):
+    # Un tablero sembrado antes del cambio tiene la idea con el título viejo, con votos y estado.
+    old = await store.add_idea(title="Test ChatGPT too", body="old body", email=None, consent_text=None,
+                               ip_hash=None, from_team=True, status="in_progress")
+    await store.toggle_vote(old, "voter-1")
+    assert await seed_feedback_mod.seed(store, set()) == 7
+    titles = [r["title"] for r in await store._fetchall("SELECT title FROM feedback_idea")]
+    assert "Test ChatGPT too" not in titles and titles.count("Test a second AI model") == 1 and len(titles) == 8
+    idea = await store.idea(old)
+    assert idea["title"] == "Test a second AI model" and idea["status"] == "in_progress"
+    assert idea["body"] == SEEDED_IDEAS["Test a second AI model"][0]
+    assert {i["title"]: i["votes"] for i in await store.public_ideas()}["Test a second AI model"] == 1
+
+
 def test_seed_feedback_without_yes_prints_the_plan_and_touches_no_database(monkeypatch, capsys):
     def boom(*a, **k):
         raise AssertionError("must not open the store")
@@ -794,7 +809,7 @@ def test_seed_feedback_without_yes_prints_the_plan_and_touches_no_database(monke
     assert seed_feedback_mod.main(["--shipped", "Export the report to PDF"]) == 0
     out = capsys.readouterr().out
     assert "shipped: Export the report to PDF" in out and "planned: Measure a competitor's sources" in out
-    assert "in_progress: Test ChatGPT too" in out and "--yes" in out
+    assert "in_progress: Test a second AI model" in out and "--yes" in out
 
 
 def test_seed_feedback_rejects_a_shipped_title_it_does_not_seed(capsys):

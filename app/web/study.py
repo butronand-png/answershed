@@ -21,6 +21,7 @@ from app.web.report import LABEL_CLASSES, retrieval_note, tied_with
 
 study_router = APIRouter()
 
+STUDY_MODEL = "Claude Haiku 5.5"  # el estudio público corre solo en Claude; su aviso nombra ese modelo
 BIN_PTS = 10  # el ancho de cada barra del histograma, en puntos porcentuales
 MAX_PTS = 100  # un efecto nunca pasa de ±100 puntos
 SERIES = {"real": "Tested sources", "placebo": "Placebos"}
@@ -30,7 +31,8 @@ NO_DATA = "No question could be compared for lack of data."
 
 @study_router.get("/study")
 async def study_page(request: Request) -> Response:
-    return render(request, "study.html", study_view(await store_of(request).public_reports()))
+    return render(request, "study.html", {**study_view(await store_of(request).public_reports()),
+                                          "disclaimer_model": STUDY_MODEL})
 
 
 def study_view(experiments: list[dict]) -> dict[str, Any]:

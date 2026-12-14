@@ -691,6 +691,8 @@ body.public .home-hero h1 {
 }
 .home-hero .lead { margin: 14px auto 0; }
 .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 28px; }
+/* La línea de la revisión gratis bajo los botones del hero: .hint trae solo 6px de margen arriba */
+.home-hero-head .hint { margin-top: 14px; }
 
 /* Los flujos (canvas de landing.js) */
 .flowbox { position: relative; }

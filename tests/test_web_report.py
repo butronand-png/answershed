@@ -29,9 +29,10 @@ from tests.conftest import FORBIDDEN
 from tests.test_report import DAY1, EXP, _study_ties, co_leader_runs, run, scenario, with_raws
 
 PW = "report page test password"
+# El reporte pasa disclaimer_model, así que su aviso nombra el modelo del experimento (spec del segundo motor §6).
 NOTICES = (
-    "Measures Claude Haiku 5.5 through the API with web search. It does not measure the Claude apps or other AI "
-    "assistants.",
+    "Measures Claude Haiku 5.5 through the API with web search. It does not measure consumer AI apps, and a result "
+    "for one model says little about another.",
     "AI outputs can be wrong, and they change over time.",
     "These are measured effects, not guarantees. A source with no detectable effect may still matter at a larger "
     "sample size.",
@@ -185,7 +186,7 @@ async def test_report_page_footer_says_it_is_not_affiliated_with_anthropic(store
     _, token = await _done(store)
     async with _client(_app(store, tmp_path)) as c:
         page = (await c.get(f"/r/{token}")).text
-    assert "Not affiliated with or endorsed by Anthropic." in page.split("</main>")[1]
+    assert "Not affiliated with or endorsed by Anthropic or any other AI developer." in page.split("</main>")[1]
 
 
 def test_the_site_wide_list_indent_does_not_reach_the_quality_alerts():

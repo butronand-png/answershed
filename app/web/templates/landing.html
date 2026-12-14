@@ -4,7 +4,7 @@
     del hero con su tarjeta "Illustrative example", el flujo de "How it works", los títulos letra por letra y la
     pantalla de carga, que solo aparece si la página tarda en cargar. Los canvas van con aria-hidden. -#}
 {% block title %}{{ product_name }} · See which sources move AI recommendations about your brand{% endblock %}
-{% block meta %}<meta name="description" content="Randomized experiments that show which of your sources change whether an AI recommends your brand, with placebo controls and an interval for every source.">{% endblock %}
+{% block meta %}<meta name="description" content="Is G2 still worth it for AI answers? Test which sources change how often AI models recommend your brand, with placebo controls and a 95% interval for each.">{% endblock %}
 {% block head %}<script src="/static/landing.js" defer></script>{% endblock %}
 {% block body_class %} class="public home"{% endblock %}
 {% block main_class %}home-main{% endblock %}
@@ -13,11 +13,12 @@
 
 <section class="home-hero" aria-labelledby="hero-title">
   <div class="home-hero-head">
-    <p class="label center">Source testing for AI recommendations</p>
+    <p class="label center">For software brands Claude already recommends</p>
     <h1 id="hero-title" class="dither">See which sources move AI recommendations about your brand.</h1>
     <p class="hero-sub">Put your budget where the answer comes from.</p>
-    <p class="lead">AI visibility tools tell you who got cited. We block each of your sources across more than a thousand runs, add placebo controls, and show which ones change whether the AI recommends you, with an interval you can defend to your CMO.</p>
+    <p class="lead">We ask an AI model your buying question more than a thousand times and block each source you want to test in a random share of the runs. In our CRM test with Claude, blocking toolradar.com cut Insightly's recommendation rate from 30.5% to 2%. Insightly is not a client.</p>
     <div class="ctas"><a class="btn btn-primary" href="#waitlist">Reserve an experiment</a><a class="btn" href="/methodology">Read the methodology</a></div>
+    <p class="hint">Not sure it recommends you? Before you pay, a free baseline check shows how often it does and which sites it reads.</p>
   </div>
   <div class="hero-flow" id="hero-flow"><div class="flowbox"><canvas aria-hidden="true"></canvas></div></div>
 </section>
@@ -25,16 +26,16 @@
 <section class="home-section" id="pains" aria-labelledby="pains-title">
   <div class="wrap-wide">
     <p class="label">The problem</p>
-    <h2 id="pains-title" class="dither">Sound familiar?</h2>
+    <h2 id="pains-title" class="dither">Everyone has a theory about what the AI reads.</h2>
     <div class="pains">
-      <article class="box"><h3>Your AI visibility score moved eight points. Real, or the model being random?</h3>
-        <p>Every result comes with a 95% interval and placebo runs, so you can tell an effect from noise.</p></article>
-      <article class="box"><h3>Does G2 still matter? Did that press placement change anything?</h3>
-        <p>We block each source in a random share of runs and measure how often the AI recommends you without it.</p></article>
-      <article class="box"><h3>The AI keeps naming a competitor.</h3>
-        <p>See which of your sources carry your recommendation share and which carry nothing, so the next dollar goes where it counts.</p></article>
-      <article class="box"><h3>An agency pilot, a green dashboard, and nothing to show your boss.</h3>
-        <p>Test whether a placement moves the answer before you renew the budget.</p></article>
+      <article class="box"><h3>You pay for G2 because you heard AI reads it.</h3>
+        <p>The free baseline check shows whether Claude reads G2 for your buying question. If it does, an experiment measures how your rate changes without G2.</p></article>
+      <article class="box"><h3>You tried press, Reddit and a new directory in one month. Which one counted?</h3>
+        <p>For the sources Claude reads, we block each one in a separate random share of runs. Each gets its own effect and 95% interval, even if they all went live the same month.</p></article>
+      <article class="box"><h3>Two tools gave the same prompt two different scores.</h3>
+        <p>AI answers change from run to run. We report every effect with a 95% interval, next to placebo blocks that show how much the rate moves by chance.</p></article>
+      <article class="box"><h3>An agency is pitching AEO work.</h3>
+        <p>Before you sign, find out which sources your rate depends on today. After the work, the Re-test shows whether the new sources carry weight in the answer.</p></article>
     </div>
   </div>
 </section>
@@ -42,7 +43,7 @@
 <section class="home-section" id="how" aria-labelledby="how-title">
   <div class="wrap-wide">
     <p class="label">How it works</p>
-    <h2 id="how-title" class="dither">One question. Over 1,000 runs. One source <em>missing</em> at a time.</h2>
+    <h2 id="how-title" class="dither">Your buying question, asked over 1,000 times, with one source <em>missing</em> at a time.</h2>
     <div class="story">
       <div class="story-panel" aria-hidden="true">
         <div class="flowbox" id="story-flow"><canvas aria-hidden="true"></canvas></div>
@@ -50,11 +51,11 @@
       </div>
       <ol class="steps">
         <li class="step" data-step="0"><span class="step-n">01</span><h3>Ask your buying question, many times.</h3>
-          <p>With web search on, the AI reads a handful of sites, then answers, and we record how often it recommends you. In our CRM test, Claude read review sites, comparison blogs and vendor guides, and recommended Insightly in 30.5% of 200 runs.</p></li>
+          <p>With web search on, Claude reads a set of pages and then answers. We record whether it recommends you. In our CRM test, almost every page it read was a “best CRM” list, several of them on software vendors' own blogs. The same ten lists came up in 196 of 200 runs, and Claude recommended Insightly in 61 of those 200 baseline runs (30.5%).</p></li>
         <li class="step" data-step="1"><span class="step-n">02</span><h3>Block one source at random.</h3>
-          <p>In some runs Claude can't read toolradar.com. In others we block placebo sites that should change nothing, which tells us what noise looks like.</p></li>
+          <p>In a random share of runs, Claude's web search can't return toolradar.com. We use the search tool's own blocked-domains filter and check every run for leaks. Other runs block placebo sites that Claude didn't read in the baseline, so their results show what noise looks like.</p></li>
         <li class="step" data-step="2"><span class="step-n">03</span><h3>Measure the gap.</h3>
-          <p>Without toolradar.com, Insightly dropped from 30.5% to 2%. That 28.5-point gap, with its interval, is how much of Insightly's recommendation rests on toolradar.com.</p></li>
+          <p>With toolradar.com blocked, Claude recommended Insightly in 2% of runs instead of 30.5%. That 28.5-point drop (95% interval: 20.7 to 35.4) is how much of Insightly's recommendation rested on toolradar.com that day.</p></li>
       </ol>
     </div>
   </div>
@@ -93,7 +94,7 @@
       <div class="rep-kpis">
         <div><b>30.5%</b>Insightly's rate with every source available</div>
         <div><b>2 of 10</b>sources moved it beyond noise</div>
-        <div><b>toolradar.com</b>largest effect</div>
+        <div><b>0 of 1,920</b>runs retrieved a blocked page</div>
       </div>
       <div class="rep-bars">
         <div class="rep-axis" aria-hidden="true"><span>Source blocked</span><span class="rep-ticks"><span>−36</span><span>0</span><span>+36 pts</span></span><span>Effect</span></div>
@@ -129,7 +130,7 @@
       <table>
         <thead><tr><th scope="col">Tool</th><th scope="col">Method</th><th scope="col">Uncertainty shown</th><th scope="col">Entry price</th></tr></thead>
         <tbody>
-          <tr class="home-us"><th scope="row">{{ product_name }}<span class="cell-note">today tests Claude</span></th><td><span class="method-tag method-tag-test">Randomized experiment</span> blocks third-party sources</td><td>95% interval on each source's effect</td><td><span class="cmp-price">$190</span><span class="cell-note">one-time · Pilot</span></td></tr>
+          <tr class="home-us"><th scope="row">{{ product_name }}<span class="cell-note">tests 2 AI models</span></th><td><span class="method-tag method-tag-test">Randomized experiment</span> blocks third-party sources</td><td>95% interval on each source's effect</td><td><span class="cmp-price">$190</span><span class="cell-note">one-time · Pilot</span></td></tr>
           <tr><th scope="row">Profound</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">Custom</span><span class="cell-note">enterprise</span></td></tr>
           <tr><th scope="row">Peec AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$95/mo</span></td></tr>
           <tr><th scope="row">Otterly.AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">€29/mo</span></td></tr>
@@ -147,26 +148,27 @@
   <div class="wrap-wide">
     <p class="label">Pricing</p>
     <h2 id="pricing-title" class="dither">Pay per decision.</h2>
-    <p class="section-lead">Early-access pricing, in US dollars. One experiment is one buying question, on one AI model, on one date. We test one engine today and have no published case studies yet, which is why prices are low. If prices go up, we'll post the new ones here 30 days before they take effect.</p>
+    <p class="section-lead">Early-access pricing, in US dollars. One experiment is one buying question on one date. A Pilot tests one AI model. An Experiment and a Re-test run on both models we test, with separate results for each. We have no published case studies yet, which is why prices are low. If prices go up, we'll post the new ones here 30 days before they take effect.</p>
     <div class="pfree">
-      <p><strong>Free baseline check.</strong> We run your question 60 times and tell you how often the AI recommends you, with its interval, and which sites it reads. If your rate is too low to test, or the AI doesn't read the sources you care about, we tell you not to buy. One question per company, for up to 5 companies a week.</p>
-      <p><strong>10 founding pilots, free.</strong> The first 10 companies we accept get a Pilot at no cost. In return, we publish the result as a case study, and you approve the text before it goes out.</p>
+      <p><strong>Free baseline check.</strong> We run your question on Claude 60 times, set up like an experiment's baseline. Within 3 business days, we email you how often Claude recommended you, with its interval, the sites it read, and whether an experiment is worth it. Experiments are for brands Claude already recommends. If your rate is too low to test, or Claude doesn't read the sources you care about, we tell you not to buy. The check and its list of sites are yours either way. One question per company, for up to 5 companies a week.</p>
+      <p><strong>10 founding pilots, free.</strong> Of the companies Claude already recommends, the first 10 we accept get a free Pilot on Claude. In return, we publish the result as a case study, and you approve the text before it goes out.</p>
     </div>
     <div class="prices">
       <article class="pcard"><h3>Pilot</h3><p class="pprice">$190</p>
-        <p>Free for our first 10 companies, in exchange for a case study. One question, up to 3 sources. Same method and same report as the Experiment: placebo controls, an interval for every source, all runs as CSV. Report by email in 5 business days. One per company. Credited in full toward an Experiment if you upgrade within 30 days of your report.</p>
+        <p>Of the companies Claude already recommends, the first 10 we accept get it free on Claude, in exchange for a case study. One question, up to 3 sources. Same method and same report as the Experiment: placebo controls, an interval for every source, all runs as CSV. Report by email in 5 business days. One per company. Credited in full toward an Experiment if you upgrade within 30 days of your report.</p>
         <a class="btn" href="#waitlist">Reserve an experiment</a></article>
       <article class="pcard pcard-pick"><h3>Experiment</h3><p class="pprice">$490</p>
         <p>One question, up to 10 sources, placebo controls, an interval for every source, all runs as CSV, and a 30-minute review call. Report in 5 business days.</p>
         <a class="btn btn-primary" href="#waitlist">Reserve an experiment</a><span class="pcard-tag">Recommended</span></article>
       <article class="pcard"><h3>Experiment + Re-test</h3><p class="pprice">$790</p>
-        <p>Everything in Experiment, plus a second experiment on the same question within 6 months, after you act. It tests whether the new source carries weight in the answer, on the model live that day. $490 now and $300 when the re-test runs: two experiments for $790 instead of $980.</p>
+        <p>Everything in Experiment, plus a second experiment on the same question within 6 months, after you act. It tests whether the new source carries weight in the answer, on the models live that day. $490 now and $300 when the re-test runs: two experiments for $790 instead of $980.</p>
         <a class="btn" href="#waitlist">Reserve an experiment</a></article>
     </div>
     <p class="pguarantee">Method guarantee. Before we send a report we run three checks. One: no placebo arm fails. A placebo fails if Fisher's exact test against the baseline gives p below 0.017 (0.05 split across our three placebo arms). Two: in every arm, at most one run retrieved a blocked page. Three: in every arm, at least 90% of the planned runs finished. If a check fails, we rerun the whole experiment free. If the rerun fails too, we refund you in full. We guarantee the method, never the result.</p>
+    <p class="hint">The experiment in our sample report passed all three checks.</p>
     <p class="promise">We measure. We never promise that an AI will recommend you.</p>
     <p class="hint">We aren't taking payments yet. Join the waitlist and we'll contact you.</p>
-    <p class="hint">Model tested today: Claude Haiku 5.5 through the API, with web search.</p>
+    <p class="hint">Models tested today: Claude Haiku 5.5 and a second model from another AI developer, both through their APIs with web search. Each report names the model it tested.</p>
   </div>
 </section>
 
@@ -175,11 +177,13 @@
     <p class="label">FAQ</p>
     <h2 id="faq-title" class="dither">Questions before you reserve</h2>
     <div class="why-faq">
-      <details><summary>Isn't GEO snake oil?</summary><p>A lot of advice in this space is untested. Our method is public: randomized blocking, placebo controls, a fixed sample and intervals. <a href="/methodology">Read the methodology</a> and judge it yourself.</p></details>
-      <details><summary>Which AI do you test?</summary><p>Today, Claude Haiku 5.5 through the API with web search. Answers in consumer apps can differ.</p></details>
-      <details><summary>What if the AI never recommends us?</summary><p>Then there is nothing to remove yet, and an experiment would show zero everywhere. We check your baseline before you pay.</p></details>
-      <details><summary>How many runs is enough?</summary><p>About 1,920 for an Experiment with 10 sources and 1,220 for a Pilot with 3: 200 baseline runs, 20 without search, and 100 for each source and for each of 7 control arms (placebos and the dose curve). That gives each source's effect a 95% interval of about ±12 points or narrower.</p></details>
-      <details><summary>What if the AI doesn't read G2, or the site I pay for?</summary><p>Then blocking it changes little or nothing, and we tell you that from the baseline check, before you pay. An experiment is for the sites the AI does read: it shows which of them carry your recommendation. In our CRM test, Claude never read g2.com or capterra.com, and blocking them changed nothing.</p></details>
+      <details><summary>Isn't GEO snake oil?</summary><p>A lot of advice in this space is untested. Our method is public: randomized blocking, placebo controls, a fixed sample and intervals. In our sample report, blocking placebo sites moved Insightly's rate by 5.5 points or less, and blocking toolradar.com moved it by 28.5. <a href="/methodology">Read the methodology</a> and judge it yourself.</p></details>
+      <details><summary>Which AI do you test?</summary><p>Two models today, through their APIs with web search: Claude Haiku 5.5 and a second model from another AI developer. Each report names the model it tested. Each model runs the full experiment and gets its own results. They search the web with different tools, so a site that moves one can leave the other unchanged. Answers in consumer apps can differ.</p></details>
+      <details><summary>What if Claude doesn't recommend us yet?</summary><p>An experiment measures how your rate changes when the model can't read each source. With no rate yet, there's little to measure, so we won't sell you one. Your free baseline check still shows which sites Claude reads for your buying question.</p></details>
+      <details><summary>How many runs is enough?</summary><p>About 1,920 per model for an Experiment with 10 sources and 1,220 for a Pilot with 3: 200 baseline runs, 20 without search, and 100 for each source and for each of 7 control arms (placebos and the dose curve). That gives each source's effect a 95% interval of about ±12 points or narrower.</p></details>
+      <details><summary>Can you tell whether G2, or our latest press coverage, changes Claude's answer?</summary><p>Only if Claude reads it for your buying question, and the free baseline check shows that before you pay. If it does, we block it in a random share of runs and measure how your rate changes without it, with a 95% interval. A small effect can be real and still not show. In our CRM test, Claude didn't read g2.com or capterra.com in any of 200 baseline runs. That was one question on one date, so your category may look different.</p></details>
+      <details><summary>If Claude doesn't read G2, should we drop it?</summary><p>That depends on more than Claude. We measure whether G2 changes how often the models we test recommend you for your buying question. Buyers may still read your G2 profile on their own, and we don't measure that.</p></details>
+      <details><summary>How is this different from the AEO audits and dashboards we've seen?</summary><p>Audits and dashboards report what shows up in AI answers, such as mentions and citations. We change one thing, whether the model can read a source, and measure what happens to your rate. Placebo blocks show the noise, and every run comes as a CSV so you can recount the rates yourself.</p></details>
       <details><summary>Do you sell placements or content?</summary><p>No. We measure.</p></details>
     </div>
   </div>
@@ -187,7 +191,7 @@
 
 <section class="join" id="waitlist" aria-labelledby="waitlist-title">
   <div class="wrap-wide">
-    <h2 id="waitlist-title" class="dither">Know what moves AI answers before you spend.</h2>
+    <h2 id="waitlist-title" class="dither">Know which sources move your recommendation before you spend.</h2>
     {% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" action="/waitlist#waitlist">
       <div class="join-fields">
@@ -210,7 +214,7 @@
       </div>
       <button type="submit">Reserve an experiment</button>
     </form>
-    <p class="join-fine">No payment now. We'll email you when we open.</p>
+    <p class="join-fine">No payment now. When we open, we'll email you to set up your free baseline check. We run up to 5 a week.</p>
   </div>
 </section>
 {% endblock %}

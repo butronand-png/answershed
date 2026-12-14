@@ -50,7 +50,13 @@ QUERIES = [
     "What's the best CRM for consultants and freelancers?",
     "What's the best open-source CRM?",
 ]
-NOT_AFFILIATED = "Not affiliated with or endorsed by Anthropic."
+NOT_AFFILIATED = "Not affiliated with or endorsed by Anthropic or any other AI developer."
+# El estudio corre solo en Claude, así que su aviso nombra ese modelo (disclaimer_model, copy-final.md S1).
+STUDY_NOTICES = (
+    "Measures Claude Haiku 5.5 through the API with web search. It does not measure consumer AI apps, and a result "
+    "for one model says little about another.",
+    *NOTICES[1:],
+)
 CAPTION = ("Placebo arms block domains Claude did not retrieve for the question, so their effects show the normal "
            "run-to-run variation.")
 NO_STUDY = "No study published yet"
@@ -568,9 +574,10 @@ async def test_one_public_experiment_shows_its_question_and_links_its_report(sto
     assert '<canvas id="study-chart"' in page
     main = page.split("<main")[1].split("</main>")[0]
     assert 'href="/methodology"' in main  # además del enlace del menú
-    order = [html.escape(CAPTION, quote=False), *NOTICES]
+    order = [html.escape(CAPTION, quote=False), *STUDY_NOTICES]
     positions = [page.find(marker) for marker in order]
     assert -1 not in positions and positions == sorted(positions), dict(zip(order, positions))
+    assert "Measures Claude Haiku 5.5 and a second model" not in page  # el de dos modelos va sin disclaimer_model
 
 
 @pytest.mark.db

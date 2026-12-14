@@ -427,6 +427,11 @@ git commit -m "Reporte: el nombre del modelo probado y cada fuente enlazada a un
 
 ### Task 6: Texto público, idea sembrada y README
 
+> **Hecho el 14-dic (noche), salvo el README.**
+> - **Ya está:** las plantillas públicas, `_disclaimers.html`, `scripts/seed_feedback.py` (ahora renombra la idea vieja) y sus pruebas. Se aplicó el copy del ICP de la opción C ya adaptado a dos modelos, que está en `docs/superpowers/specs/2026-12-14-copy-icp/copy-final.md`, con las decisiones de André: pilotos gratis solo para marcas que Claude ya recomienda, revisión gratis en 3 días hábiles por correo y kicker "For software brands Claude already recommends".
+> - **Falta, step 4:** solo el README y `NOT_AFFILIATED` de `tests/test_deploy.py`.
+> - **Task 5:** debe cambiar la constante temporal `REPORT_MODEL` de `app/web/report.py` por el modelo de cada experimento.
+
 **Files:**
 - Modify:
   - plantillas `app/web/templates/{landing,why,compare,terms,methodology,base}.html`;

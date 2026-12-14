@@ -25,6 +25,9 @@ report_router = APIRouter(prefix="/r")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 NONE_MOVED = "None of your sources moved your recommendation rate detectably at this sample size."
 LABEL_CLASSES = {LABEL_MOVES: "moves", LABEL_POSSIBLE: "possible"}  # para el estilo; la otra etiqueta va neutra
+# El modelo que nombra el aviso del reporte, el mismo que el encabezado de report.html. Cada reporte mide un solo
+# modelo; cuando la tarea del reporte use el modelo del experimento, este nombre sale de exp["model"].
+REPORT_MODEL = "Claude Haiku 5.5"
 
 
 async def _experiment_or_404(request: Request, token: str) -> dict:
@@ -40,7 +43,8 @@ async def report_page(request: Request, token: str) -> Response:
     exp = await _experiment_or_404(request, token)
     progress = await store_of(request).progress(exp["id"])
     context: dict[str, Any] = {"exp": exp, "progress": progress, "report": None,
-                               "search_location": search_location(exp["search_country"])}
+                               "search_location": search_location(exp["search_country"]),
+                               "disclaimer_model": REPORT_MODEL}
     if exp["status"] == "done":
         if not exp["report"]:
             raise HTTPException(404, "Report not found")  # terminado sin reporte: no hay nada que mostrar

@@ -331,11 +331,11 @@ async def test_email_never_public(store):
 
 @pytest.mark.db
 async def test_from_team_badge_and_status_label(store):
-    await _public(store, title="Test ChatGPT too", email=None, status="in_progress", from_team=True)
+    await _public(store, title="Test a second AI model", email=None, status="in_progress", from_team=True)
     await _public(store, title="A visitor idea", status="planned")
     async with _client(_app(store)) as c:
         r = await c.get("/feedback")
-    team, visitor = _article(r.text, "Test ChatGPT too"), _article(r.text, "A visitor idea")
+    team, visitor = _article(r.text, "Test a second AI model"), _article(r.text, "A visitor idea")
     assert TEAM in team and ">In progress<" in team
     assert TEAM not in visitor and ">Planned<" in visitor
 

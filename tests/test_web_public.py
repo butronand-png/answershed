@@ -24,6 +24,7 @@ from app.queue import MemoryQueue
 from app.report import LEAK_ALERT, TRUNCATED_ALERT
 from app.web.main import create_app
 from app.web.security import MemoryHits
+import scripts.seed_feedback as seed_feedback_mod
 from tests.conftest import FORBIDDEN
 from tests.test_study import SAME, _study_report
 from tests.test_study import _experiment as _study_experiment
@@ -33,8 +34,8 @@ SECRET = "waitlist test secret key, long enough"
 CONTACT = "contact@example.org"
 CONSENT = "I agree to be contacted about this product and accept the privacy notice."
 NOTICES = (
-    "Measures Claude Haiku 5.5 through the API with web search. It does not measure the Claude apps or other AI "
-    "assistants.",
+    "Measures Claude Haiku 5.5 and a second model from another AI developer through their APIs with web search. It "
+    "does not measure consumer AI apps, and a result for one model says little about another.",
     "AI outputs can be wrong, and they change over time.",
     "These are measured effects, not guarantees. A source with no detectable effect may still matter at a larger "
     "sample size.",
@@ -44,14 +45,14 @@ SUBTITLE = "Put your budget where the answer comes from."
 LANDING_TEXTS = (
     H1,
     SUBTITLE,
-    "Source testing for AI recommendations",
-    "Sound familiar?",
+    "For software brands Claude already recommends",
+    "Everyone has a theory about what the AI reads.",
     "A number you can defend.",
     "Pay per decision.",
     "We measure. We never promise that an AI will recommend you.",
     "We aren't taking payments yet. Join the waitlist and we'll contact you.",
-    "Know what moves AI answers before you spend.",
-    "No payment now. We'll email you when we open.",
+    "Know which sources move your recommendation before you spend.",
+    "No payment now. When we open, we'll email you to set up your free baseline check. We run up to 5 a week.",
     CONSENT,
 )
 PAGES = ("/", "/methodology", "/privacy", "/terms", "/compare", "/why-answershed")
@@ -67,7 +68,7 @@ POWER_60_30 = ("With 30 runs per arm only large effects show: a 30-point change 
 FILL = "Please accept the privacy notice"
 IP = "192.0.2.10"  # la IP del cliente de pruebas
 OTHER_IP = "198.51.100.9"
-NOT_AFFILIATED = "Not affiliated with or endorsed by Anthropic."
+NOT_AFFILIATED = "Not affiliated with or endorsed by Anthropic or any other AI developer."
 LIMIT_MESSAGE = "Too many sign-ups from your network right now. Please try again later."
 ORIGIN_MESSAGE = "Please use the sign-up form on this site."
 # El encuadre prohibido (spec §2): ninguna página pública promete que la IA va a recomendar al cliente.
@@ -140,8 +141,8 @@ async def test_landing_title_subtitle_and_description():
     assert html.unescape(title) == "Acme · See which sources move AI recommendations about your brand"
     description = re.search(r'<meta name="description" content="([^"]+)">', r.text)
     assert description and html.unescape(description.group(1)) == (
-        "Randomized experiments that show which of your sources change whether an AI recommends your brand, with "
-        "placebo controls and an interval for every source.")
+        "Is G2 still worth it for AI answers? Test which sources change how often AI models recommend your brand, "
+        "with placebo controls and a 95% interval for each.")
     main = _main(r.text)
     h1s = re.findall(r"<h1[^>]*>(.*?)</h1>", main, re.S)
     assert [html.unescape(h) for h in h1s] == [H1]  # un solo H1, sin marcas adentro: el texto completo en el HTML
@@ -165,7 +166,8 @@ async def test_landing_has_the_three_plans():
     text = _text(r.text)
     for old in ("$499", "$990", "$1,490"):
         assert old not in text, old
-    assert "Model tested today: Claude Haiku 5.5 through the API, with web search." in text
+    assert ("Models tested today: Claude Haiku 5.5 and a second model from another AI developer, both through their "
+            "APIs with web search. Each report names the model it tested.") in text
 
 
 class _Headings(HTMLParser):
@@ -236,14 +238,15 @@ async def test_pricing_v2_texts():
     assert "p below 0.017" in home and "We guarantee the method, never the result." in home
     assert "$490 now and $300 when the re-test runs: two experiments for $790 instead of $980." in home
     assert "Credited in full toward an Experiment if you upgrade within 30 days of your report." in home
-    assert "What if the AI doesn't read G2, or the site I pay for?" in home
+    assert "Can you tell whether G2, or our latest press coverage, changes Claude's answer?" in home
     assert "A null result is a result" not in home
     assert "Free baseline check." in home and "10 founding pilots, free." in home
     assert "you approve the text before it goes out" in home
-    assert "Founding pilots: the first 10 companies we accept get a Pilot free" in terms
+    assert ("Founding pilots: of the companies Claude already recommends, the first 10 we accept get a free Pilot on "
+            "Claude") in terms
     assert "Re-test: you pay for it when it runs." in terms and "Your experiment data" in terms
     assert "Experiment data." in privacy
-    assert "3 sources for $190, or 10 for $490." in why
+    assert "Then test up to 3 sources for $190, or up to 10 for $490." in why
     for page in (home, why, compare):
         assert "many teams use both" not in page.lower()
     assert "Experiment + Re-test (two payments)" in compare
@@ -282,7 +285,8 @@ async def test_waitlist_section_keeps_its_form():
     for needle in ('name="email"', 'name="company"', 'name="consent"', 'name="leave_blank"',
                    'action="/waitlist#waitlist"', '<button type="submit">Reserve an experiment</button>'):
         assert needle in body, needle
-    assert body.count("<form") == 1 and "No payment now. We'll email you when we open." in body
+    assert body.count("<form") == 1 and ("No payment now. When we open, we'll email you to set up your free baseline "
+                                         "check. We run up to 5 a week.") in body
 
 
 @pytest.mark.db
@@ -306,7 +310,7 @@ async def test_methodology_follows_the_design():
                    "“Moves the leader's rate”."):
         assert needle in text, needle
     assert "fall back" not in text.lower() and "fallback" not in text.lower()  # ningún código lo hace (R58)
-    assert "Claude apps" in text  # solo la API, no las apps
+    assert "consumer AI apps" in text  # solo las APIs, no las apps
 
 
 class _Inputs(HTMLParser):
@@ -370,8 +374,8 @@ async def test_methodology_arm_sizes_come_from_the_settings(n_b0, n_sb, n_arm):
     for arm in ("SRC:<source>", "D2, D4, D8, D16", "PL:<domain>", "P16"):
         assert rows[arm] == (f"{n_arm} each" if arm != "P16" else str(n_arm)), arm
     full, study = n_b0 + n_sb + n_arm * 17, n_b0 + n_sb + n_arm * 12  # 10 fuentes o 5, más 4 dosis, 2 placebos y P16
-    assert f"With 10 sources an experiment has {full:,} runs." in text  # con separador de miles, como la portada
-    assert f"The public study, which has no customer sources, has {study:,}." in text
+    assert f"With 10 sources an experiment has {full:,} runs on each model it covers." in text  # con miles, como la portada
+    assert f"The public study, which has no customer sources and runs on Claude, has {study:,}." in text
     assert f"With {n_arm} runs per arm" in text  # la sección de límites tampoco fija el tamaño
 
 
@@ -384,10 +388,11 @@ async def test_methodology_explains_the_control_block_and_the_dose_reference():
     assert rows["B0"] == "Only example.com, a reserved domain that never appears in search results; web search on. The baseline."
     assert "unblocked baseline" not in text
     for needle in (
-        "Why the baseline blocks example.com: in a test on 13 December 2026, sending a block list changed Claude's "
-        "answers even when nothing on the list was retrieved. Claude mentioned the brand we were testing in 3 of 40 "
-        "answers with no block list and in 20 of 40 when the list held only example.com. So every arm with web search "
-        "sends a block list, and the arms differ only in what the list holds.",
+        "Why the baseline blocks example.com: in a test with Claude on 13 December 2026, sending a block list changed "
+        "its answers even when nothing on the list was retrieved. Claude mentioned the brand we were testing in 3 of "
+        "40 answers with no block list and in 20 of 40 when the list held only example.com. So every arm with web "
+        "search sends a block list, and the arms differ only in what the list holds. We do this for every model we "
+        "test.",
         "Each is topped up with P16 domains, so every point of the curve blocks 16 domains.",
         "If the domains seen in earlier experiments run short, placebo domains come from a fixed reserve list.",
         "The dose curve shows the rate with 0, 2, 4, 8 and 16 of the most-retrieved domains blocked, with Wilson "
@@ -406,8 +411,8 @@ async def test_methodology_says_how_retrieval_ties_placebos_labels_and_power_wor
     for needle in (
         # S1 y S5 (R88): la frecuencia es un conteo de corridas de B0, con lugares compartidos y empates por nombre.
         "In the public study, one arm for each of the 5 domains Claude retrieved in the most B0 runs.",
-        "The 2, 4, 8 and 16 domains Claude retrieved in the most B0 runs.",
-        "How often Claude retrieved a domain is the number of successful B0 runs with a search result from it, its "
+        "The 2, 4, 8 and 16 domains the model retrieved in the most B0 runs.",
+        "How often the model retrieved a domain is the number of successful B0 runs with a search result from it, its "
         "subdomains included. Domains retrieved in the same number of runs are taken in alphabetical order, so in the "
         "public study a domain that was not tested may have been retrieved as often as one that was.",
         "each tested source is placed by the number of B0 runs that retrieved it. Its place is 1 plus the number of "
@@ -509,7 +514,7 @@ PRIVACY_SENTENCES = (
     "which right you want to exercise. We reply by email within the period the LFPDPPP sets.",
     "If you think we mishandled your data, you can complain to Mexico's data protection authority, the "
     "Secretaría Anticorrupción y Buen Gobierno.",
-    "We will post any change to this notice on this page. Last updated: 13 December 2026.",
+    "We will post any change to this notice on this page. Last updated: 14 December 2026.",
 )
 
 
@@ -1161,14 +1166,17 @@ async def test_why_page():
     chart = re.search(r'<figure class="why-chart"(.*?)</figure>', main, re.S)
     assert chart and "Real data · 13 Dec 2026" in _text(chart.group(1))
     text = _text(main)
-    # las dos correcciones del copy (spec §5.5)
-    assert "Being cited and changing the answer can differ" in text
-    assert "Does G2, or that press placement, actually change the AI's answer?" in text
+    # el copy del ICP de la opción C con dos modelos (copy-final.md, W2, W3 y W8)
+    assert ("It depends on the question and the AI. In our CRM test, Claude didn't read g2.com in any of 200 baseline "
+            "runs, and blocking it didn't change Insightly's rate beyond noise.") in text
+    assert "Does G2, or that press coverage, actually change the AI's answer?" in text
+    assert "Being cited and changing the answer can differ" not in text and "press placement" not in text
     assert "changes nothing" not in text and "actually make the AI recommend" not in text
     for phrase in ("Why it pays to know which source carries the weight", "Start with your question",
                    "Use Acme when", "Pick something else when", "Acme vs each alternative",
                    "Track with one, test with the other", "Test the source before you fund it.",
-                   "Today, Claude Haiku 5.5 through the API with web search."):
+                   "Two models today, through their APIs with web search: Claude Haiku 5.5 and a second model from "
+                   "another AI developer. Each report names the model it tested."):
         assert phrase in text, phrase
     assert "Answershed" not in text  # el nombre sale de product_name
     assert re.search(r'<a [^>]*href="/#waitlist"[^>]*>Reserve an experiment</a>', main)
@@ -1305,14 +1313,14 @@ async def test_methodology_power_sentence_follows_the_size(n_b0, n_arm, sentence
     assert not [o for o in others if o in text]
 
 
-async def test_methodology_says_rates_describe_claude_with_a_block_list():
+async def test_methodology_says_rates_describe_the_model_with_a_block_list():
     async with _client(_app()) as c:
         text = _plain((await c.get("/methodology")).text)
-    assert ("Rates describe Claude with a block list. Every arm with web search sends one, so effects compare like "
-            "with like, but the list itself changes the answers: in our validation on 13 December 2026, answers "
-            "recommended 7.3 brands on average when the list blocked only example.com and 5.3 with no list, and the "
-            "brand we tested appeared in 61 of 200 answers against 6 of 200. Read a report's rates against its "
-            "baseline, not as how often Claude recommends a brand by default.") in text
+    assert ("Rates describe the model with a block list. Every arm with web search sends one, so effects compare like "
+            "with like, but the list itself changes the answers: in our validation with Claude on 13 December 2026, "
+            "answers recommended 7.3 brands on average when the list blocked only example.com and 5.3 with no list, "
+            "and the brand we tested appeared in 61 of 200 answers against 6 of 200. Read a report's rates against "
+            "its baseline, not as how often the model recommends a brand by default.") in text
 
 
 async def test_landing_shows_the_real_validation():
@@ -1320,30 +1328,35 @@ async def test_landing_shows_the_real_validation():
         page = (await c.get("/")).text
     text = _plain(page)
     for needle in (
-        "One question. Over 1,000 runs. One source missing at a time.",
-        "across more than a thousand runs",
+        "Your buying question, asked over 1,000 times, with one source missing at a time.",
+        "We ask an AI model your buying question more than a thousand times and block each source you want to test "
+        "in a random share of the runs. In our CRM test with Claude, blocking toolradar.com cut Insightly's "
+        "recommendation rate from 30.5% to 2%. Insightly is not a client.",
         "Ask one buying question more than a thousand times",
         "Runs 1–200 · baseline 30.5%",
-        "Claude read review sites, comparison blogs and vendor guides",
-        "In some runs Claude can't read toolradar.com.",
-        "Without toolradar.com, Insightly dropped from 30.5% to 2%.",
+        "In our CRM test, almost every page it read was a “best CRM” list, several of them on software vendors' own "
+        "blogs. The same ten lists came up in 196 of 200 runs, and Claude recommended Insightly in 61 of those 200 "
+        "baseline runs (30.5%).",
+        "In a random share of runs, Claude's web search can't return toolradar.com.",
+        "With toolradar.com blocked, Claude recommended Insightly in 2% of runs instead of 30.5%. That 28.5-point drop "
+        "(95% interval: 20.7 to 35.4) is how much of Insightly's recommendation rested on toolradar.com that day.",
         "“What's the best CRM for a small marketing agency?”",
         "Model tested: Claude Haiku 5.5 · web search · 1,920 runs · 13 Dec 2026",
         "30.5% Insightly's rate with every source available",
         "2 of 10 sources moved it beyond noise",
-        "toolradar.com largest effect",
+        "0 of 1,920 runs retrieved a blocked page",
         "toolradar.com −28.5 pts , 95% interval from −35.4 to −20.7 pts",
         "bestcrmforconsultants.com +17.5 pts , 95% interval from +5.8 to +28.9 pts",
         "capterra.com −0.5 pts , 95% interval from −11 to +10.8 pts",
         "placebo: P16 (16 sites) +5.5 pts",
         "Real data from our validation run on 13 December 2026. Insightly is not a client; we picked it to test the "
         "method. Rates are measured with a block list on (see Methodology, Limits).",
-        "About 1,920 for an Experiment with 10 sources and 1,220 for a Pilot with 3",
-        "In our CRM test, Claude never read g2.com or capterra.com, and blocking them changed nothing.",
+        "About 1,920 per model for an Experiment with 10 sources and 1,220 for a Pilot with 3",
+        "In our CRM test, Claude didn't read g2.com or capterra.com in any of 200 baseline runs.",
     ):
         assert needle in text, needle
     for old in ("Sample data, for illustration", "440", "Hundreds of runs", "hundreds of", "G2, Reddit and the press",
-                "g2.com blocked", "38%"):
+                "g2.com blocked", "38%", "toolradar.com largest effect", "Claude never read g2.com"):
         assert old not in text, old
     # Solo las dos fuentes con "Moves your rate" van resaltadas; productive.io (posible) no, aunque su intervalo no
     # toque el cero.
@@ -1400,3 +1413,103 @@ async def test_link_preview_tags_on_every_public_page():
     assert "Compare" in og(compare, "title") and og(compare, "title") != og(home, "title")
     assert image.status_code == 200 and image.headers["content-type"] == "image/png"
     assert image.content[16:24] == (1200).to_bytes(4, "big") + (630).to_bytes(4, "big")  # tamaño en la cabecera IHDR
+
+
+# --- Copy del ICP de la opción C con dos modelos (14 dic, docs/superpowers/specs/2026-12-14-copy-icp/copy-final.md) ---
+
+# Las páginas públicas nunca nombran al segundo modelo ni a su empresa: es "a second model from another AI developer".
+SECOND_MODEL_NAMES = ("openai", "chatgpt", "gpt-")
+WHICH_AI_ANSWER = (
+    "Two models today, through their APIs with web search: Claude Haiku 5.5 and a second model from another AI "
+    "developer. Each report names the model it tested. Each model runs the full experiment and gets its own results. "
+    "They search the web with different tools, so a site that moves one can leave the other unchanged. Answers in "
+    "consumer apps can differ.")
+
+
+@pytest.mark.db
+async def test_public_pages_never_name_the_second_model(store):
+    # El estudio con una pregunta publicada y el tablero con las ideas sembradas, para revisar las plantillas con
+    # contenido y no solo vacías.
+    await _study_experiment(store, _study_report(SAME), public=True)
+    await seed_feedback_mod.seed(store, set())
+    paths = ("/", "/why-answershed", "/compare", "/terms", "/privacy", "/methodology", "/study", "/feedback")
+    async with _client(_app(store=store)) as c:
+        responses = {path: await c.get(path) for path in paths}
+    assert {path: r.status_code for path, r in responses.items()} == {path: 200 for path in paths}
+    assert "study-data" in responses["/study"].text
+    assert "Test a second AI model" in responses["/feedback"].text
+    for path, r in responses.items():
+        low = r.text.lower()
+        assert [name for name in SECOND_MODEL_NAMES if name in low] == [], path
+        assert [w for w in FORBIDDEN if w in low] == [], path
+        footer = r.text.split('<footer class="site-footer">')[1].split("</footer>")[0]
+        assert NOT_AFFILIATED in footer, path
+
+
+async def test_landing_carries_the_icp_copy():
+    async with _client(_app()) as c:
+        page = (await c.get("/")).text
+    hero = page.split("</section>")[0]
+    assert '<p class="label center">For software brands Claude already recommends</p>' in hero
+    ctas = hero.index('<div class="ctas">')
+    line = ('<p class="hint">Not sure it recommends you? Before you pay, a free baseline check shows how often it does '
+            'and which sites it reads.</p>')
+    assert line in hero and hero.index(line) > ctas  # bajo los botones
+    pricing = _plain(re.search(r'<section [^>]*id="pricing"[^>]*>(.*?)</section>', page, re.S).group(1))
+    for needle in (
+        "Early-access pricing, in US dollars. One experiment is one buying question on one date. A Pilot tests one AI "
+        "model. An Experiment and a Re-test run on both models we test, with separate results for each.",
+        "Within 3 business days, we email you how often Claude recommended you, with its interval, the sites it read, "
+        "and whether an experiment is worth it. Experiments are for brands Claude already recommends.",
+        "10 founding pilots, free. Of the companies Claude already recommends, the first 10 we accept get a free Pilot "
+        "on Claude.",
+        "Of the companies Claude already recommends, the first 10 we accept get it free on Claude, in exchange for a "
+        "case study.",
+        "The experiment in our sample report passed all three checks.",
+        "Models tested today: Claude Haiku 5.5 and a second model from another AI developer, both through their APIs "
+        "with web search. Each report names the model it tested.",
+    ):
+        assert needle in pricing, needle
+    faq = re.findall(r"<details><summary>(.*?)</summary><p>(.*?)</p></details>", page, re.S)
+    answers = {html.unescape(q): _plain(a) for q, a in faq}
+    assert answers["Which AI do you test?"] == WHICH_AI_ANSWER
+    assert answers["What if Claude doesn't recommend us yet?"].startswith(
+        "An experiment measures how your rate changes when the model can't read each source.")
+    assert len(faq) == 8
+
+
+async def test_why_page_carries_the_two_model_copy():
+    async with _client(_app()) as c:
+        main = _main((await c.get("/why-answershed")).text)
+    faq = re.findall(r"<summary>(.*?)</summary>\s*<p>(.*?)</p>", main, re.S)
+    answers = {html.unescape(q): _plain(a) for q, a in faq}
+    assert answers["Which AI do you test?"] == WHICH_AI_ANSWER
+    assert "Why does AI recommend a competitor with fewer reviews?" in answers and len(faq) == 6
+    pairs = [(_plain(dt), _plain(dd)) for dt, dd in re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", main, re.S)]
+    assert ("You need many AI assistants covered today.",
+            "We test two AI models through their APIs. Monitoring tools cover many more.") in pairs
+    assert pairs[0][0] == "Claude already recommends you for your buying question."  # la opción C va primero
+
+
+async def test_compare_terms_and_methodology_carry_the_two_model_copy():
+    async with _client(_app()) as c:
+        compare = (await c.get("/compare")).text
+        terms = _plain((await c.get("/terms")).text)
+        methodology = _plain((await c.get("/methodology")).text)
+    assert ('<p class="hint">Experiments are for brands Claude already recommends for their buying question. A free '
+            'baseline check tells you whether it does.</p>') in compare
+    assert ("Acme runs experiments on AI models through their APIs with web search: today, Claude Haiku 5.5 and a "
+            "second model from another AI developer. Each report names the model it tested. For each source you give "
+            "us, it measures how that model's recommendation rate for your brand changes when the source is "
+            "blocked.") in terms
+    assert ("No affiliation Not affiliated with or endorsed by Anthropic or any other AI developer. Claude is a product "
+            "of Anthropic. We only measure the models we test.") in terms
+    for needle in (
+        "We measure AI models through their APIs with web search: Claude Haiku 5.5 and a second model from another AI "
+        "developer, named in each report. We do not measure consumer AI apps, and a result for one model says little "
+        "about another.",
+        "Sources in a report link to the page the model read.",
+        "When an experiment covers two models, each runs the full design on its own and gets its own results. We "
+        "never average across models.",
+    ):
+        assert needle in methodology, needle

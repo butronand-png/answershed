@@ -265,7 +265,7 @@ async def test_requeue_resets_the_failed_runs_and_keeps_their_cost(store, exp):
 
 # --- Tablero de feedback: ideas y votos ---
 
-async def _idea(store, title="Test ChatGPT too", **kw):
+async def _idea(store, title="Test a second AI model", **kw):
     kw.setdefault("body", "Run the same experiment on another model.")
     kw.setdefault("email", "ana@acme.com")
     kw.setdefault("consent_text", "ok")
@@ -298,7 +298,7 @@ async def test_a_team_idea_is_public_from_the_start_and_keeps_its_approval_date(
     first = row["approved_at"]
     await store.set_idea_status(i, "shipped")
     assert (await store.idea(i))["approved_at"] == first  # cambiar de estado no la vuelve a aprobar
-    assert await store.idea_titles() == {"Test ChatGPT too"}
+    assert await store.idea_titles() == {"Test a second AI model"}
     assert await store.idea(999999) is None
 
 async def test_toggle_vote_adds_then_removes(store):
