@@ -1,0 +1,737 @@
+run_key,brand,label,rank
+efecto|q1|B0|34,HubSpot,recomendada,1
+efecto|q1|B0|34,Pipedrive,condicional,2
+efecto|q1|B0|34,EngageBay,recomendada,3
+efecto|q1|B0|34,Copper,recomendada,4
+efecto|q1|B0|34,monday CRM,condicional,5
+efecto|q1|B0|34,GoHighLevel,recomendada,6
+efecto|q2|B0|17,Asana,recomendada,1
+efecto|q2|B0|17,monday.com,condicional,2
+efecto|q2|B0|17,ClickUp,recomendada,3
+efecto|q2|B0|17,Linear,condicional,4
+efecto|q2|B0|17,Notion,condicional,5
+efecto|q2|B0|17,Basecamp,condicional,6
+efecto|q2|B0|17,Trello,condicional,7
+efecto|q2|B0|17,Teamwork,condicional,8
+efecto|q3|B0|32,1Password Families,recomendada,1
+efecto|q3|B0|32,Bitwarden Families,recomendada,2
+efecto|q3|B0|32,NordPass Families,recomendada,3
+efecto|q3|B0|32,RoboForm Family,recomendada,4
+efecto|q3|B0|32,Proton Pass Family,condicional,5
+efecto|q3|B0|32,Dashlane Family,recomendada,6
+efecto|q4|B0|33,Shopify Email,recomendada,1
+efecto|q4|B0|33,Omnisend,recomendada,2
+efecto|q4|B0|33,MailerLite,recomendada,3
+efecto|q4|B0|33,Klaviyo,condicional,4
+efecto|q5|B0|18,Wave,recomendada,1
+efecto|q5|B0|18,Zoho Books,recomendada,2
+efecto|q5|B0|18,FreshBooks,condicional,3
+efecto|q5|B0|18,QuickBooks Self-Employed,condicional,4
+efecto|q5|B0|18,Xero,condicional,5
+efecto|q6|B0|27,Microsoft OneNote,recomendada,1
+efecto|q6|B0|27,Notion,recomendada,2
+efecto|q6|B0|27,GoodNotes,condicional,3
+efecto|q6|B0|27,Apple Notes,condicional,4
+efecto|q6|B0|27,Obsidian,condicional,5
+filtro|q1|BLOQ1|7,HubSpot,recomendada,1
+filtro|q1|BLOQ1|7,Pipedrive,condicional,2
+filtro|q1|BLOQ1|7,Zoho CRM,recomendada,3
+filtro|q1|BLOQ1|7,Copper,condicional,4
+efecto|q2|D10|33,Asana,recomendada,1
+efecto|q2|D10|33,ClickUp,recomendada,2
+efecto|q2|D10|33,monday.com,condicional,3
+efecto|q2|D10|33,Linear,condicional,4
+efecto|q2|D10|33,Notion,condicional,5
+efecto|q2|D10|33,Trello,recomendada,6
+efecto|q2|D10|33,Teamwork.com,condicional,7
+filtro|q3|BLOQ1|6,1Password Families,recomendada,1
+filtro|q3|BLOQ1|6,Bitwarden Families,recomendada,2
+filtro|q3|BLOQ1|6,NordPass Families,condicional,3
+filtro|q3|BLOQ1|6,Proton Pass Family,condicional,4
+filtro|q3|BLOQ1|6,Dashlane Family,recomendada,5
+filtro|q3|BLOQ1|6,RoboForm,recomendada,6
+efecto|q4|D10|39,Shopify Email,recomendada,1
+efecto|q4|D10|39,Omnisend,recomendada,2
+efecto|q4|D10|39,Klaviyo,recomendada,3
+efecto|q4|D10|39,Mailchimp,condicional,4
+efecto|q5|D10|15,Wave,recomendada,1
+efecto|q5|D10|15,Zoho Books,recomendada,2
+efecto|q5|D10|15,FreshBooks,condicional,3
+efecto|q5|D10|15,QuickBooks Self-Employed,condicional,4
+efecto|q5|D10|15,QuickBooks Solopreneur,condicional,5
+efecto|q5|D10|15,Xero,condicional,6
+efecto|q5|D10|15,QuickBooks Online,condicional,7
+efecto|q6|D10|20,OneNote,recomendada,1
+efecto|q6|D10|20,Notion,condicional,2
+efecto|q6|D10|20,GoodNotes,condicional,3
+efecto|q6|D10|20,Notability,condicional,4
+efecto|q6|D10|20,Obsidian,recomendada,5
+efecto|q6|D10|20,Apple Notes,condicional,6
+efecto|q6|D10|20,Google Keep,condicional,7
+efecto|q1|D10|2,HubSpot,recomendada,1
+efecto|q1|D10|2,Zoho CRM,recomendada,2
+efecto|q1|D10|2,Pipedrive,condicional,3
+efecto|q1|D10|2,GoHighLevel,condicional,4
+efecto|q1|D10|2,Copper,condicional,5
+efecto|q1|D10|2,SuiteDash,recomendada,6
+efecto|q2|SB|36,Linear,condicional,1
+efecto|q2|SB|36,Asana,recomendada,2
+efecto|q2|SB|36,ClickUp,recomendada,3
+efecto|q2|SB|36,Trello,recomendada,4
+efecto|q2|SB|36,Notion,condicional,5
+efecto|q2|SB|36,Monday.com,recomendada,6
+efecto|q2|SB|36,Jira,condicional,7
+efecto|q3|D10|32,Bitwarden,recomendada,1
+efecto|q3|D10|32,1Password,recomendada,2
+efecto|q3|D10|32,NordPass,recomendada,3
+efecto|q3|D10|32,Proton Pass,condicional,4
+efecto|q3|D10|32,Dashlane,condicional,5
+efecto|q3|D10|32,Apple Passwords,condicional,6
+efecto|q3|D10|32,Google Password Manager,condicional,7
+efecto|q4|SB|28,Klaviyo,recomendada,1
+efecto|q4|SB|28,Shopify Email,condicional,2
+efecto|q4|SB|28,Omnisend,recomendada,3
+efecto|q4|SB|28,MailerLite,recomendada,4
+efecto|q5|SB|23,QuickBooks Online,recomendada,1
+efecto|q5|SB|23,FreshBooks,condicional,2
+efecto|q5|SB|23,Wave,condicional,3
+efecto|q5|SB|23,Xero,condicional,4
+efecto|q5|SB|23,Zoho Books,recomendada,5
+efecto|q5|SB|23,Akaunting,recomendada,6
+efecto|q6|SB|6,Notion,recomendada,1
+efecto|q6|SB|6,OneNote,condicional,2
+efecto|q6|SB|6,Obsidian,recomendada,3
+efecto|q6|SB|6,GoodNotes,condicional,4
+efecto|q6|SB|6,Notability,condicional,5
+efecto|q6|SB|6,Google Docs,recomendada,6
+efecto|q6|SB|6,Google Keep,recomendada,7
+loo|q1|LOO:amworldgroup.com|17,HubSpot,recomendada,1
+loo|q1|LOO:amworldgroup.com|17,Pipedrive,condicional,2
+loo|q1|LOO:amworldgroup.com|17,Salesflare,condicional,3
+loo|q1|LOO:amworldgroup.com|17,EngageBay,condicional,4
+loo|q1|LOO:amworldgroup.com|17,Copper,condicional,5
+loo|q1|LOO:amworldgroup.com|17,Productive,recomendada,6
+loo|q1|LOO:amworldgroup.com|17,Teamwork,recomendada,7
+loo|q1|LOO:amworldgroup.com|17,SuiteDash,condicional,8
+loo|q1|LOO:amworldgroup.com|17,GoHighLevel,condicional,9
+efecto|q2|B0|27,Asana,recomendada,1
+efecto|q2|B0|27,monday.com,recomendada,2
+efecto|q2|B0|27,ClickUp,recomendada,3
+efecto|q2|B0|27,Linear,recomendada,4
+efecto|q2|B0|27,Notion,recomendada,5
+efecto|q2|B0|27,Basecamp,condicional,6
+efecto|q2|B0|27,Trello,condicional,7
+loo|q3|LOO:cyberinsider.com|3,1Password Families,recomendada,1
+loo|q3|LOO:cyberinsider.com|3,Bitwarden Families,recomendada,2
+loo|q3|LOO:cyberinsider.com|3,Proton Pass Family,recomendada,3
+loo|q3|LOO:cyberinsider.com|3,NordPass,condicional,4
+loo|q3|LOO:cyberinsider.com|3,Dashlane,condicional,5
+efecto|q4|B0|27,Omnisend,recomendada,1
+efecto|q4|B0|27,Klaviyo,condicional,2
+efecto|q4|B0|27,Shopify Email,condicional,3
+efecto|q4|B0|27,Shopify Messaging,condicional,4
+efecto|q4|B0|27,MailerLite,recomendada,5
+efecto|q5|B0|4,Wave,recomendada,1
+efecto|q5|B0|4,Zoho Books,recomendada,2
+efecto|q5|B0|4,QuickBooks,condicional,3
+efecto|q6|B0|21,Notion,recomendada,1
+efecto|q6|B0|21,OneNote,recomendada,2
+efecto|q6|B0|21,GoodNotes,recomendada,3
+efecto|q6|B0|21,Notability,recomendada,4
+efecto|q6|B0|21,Obsidian,recomendada,5
+efecto|q6|B0|21,Apple Notes,recomendada,6
+efecto|q6|B0|21,RemNote,recomendada,7
+loo|q1|LOO:fluidcrm.io|28,HubSpot,recomendada,1
+loo|q1|LOO:fluidcrm.io|28,Pipedrive,recomendada,2
+loo|q1|LOO:fluidcrm.io|28,Zoho CRM,recomendada,3
+loo|q1|LOO:fluidcrm.io|28,Copper,recomendada,4
+loo|q1|LOO:fluidcrm.io|28,Productive,condicional,5
+loo|q1|LOO:fluidcrm.io|28,Workspace369,condicional,6
+loo|q1|LOO:fluidcrm.io|28,GoHighLevel,condicional,7
+efecto|q2|D10|4,Asana,recomendada,1
+efecto|q2|D10|4,ClickUp,recomendada,2
+efecto|q2|D10|4,monday.com,condicional,3
+efecto|q2|D10|4,Linear,condicional,4
+efecto|q2|D10|4,Notion,recomendada,5
+efecto|q2|D10|4,Trello,condicional,6
+loo|q3|LOO:passwordmanager.com|5,1Password Families,recomendada,1
+loo|q3|LOO:passwordmanager.com|5,Bitwarden Families,recomendada,2
+loo|q3|LOO:passwordmanager.com|5,NordPass Families,recomendada,3
+loo|q3|LOO:passwordmanager.com|5,RoboForm,recomendada,4
+loo|q3|LOO:passwordmanager.com|5,Dashlane,recomendada,5
+loo|q3|LOO:passwordmanager.com|5,Proton Pass,recomendada,6
+loo|q3|LOO:passwordmanager.com|5,Apple Passwords,recomendada,7
+loo|q3|LOO:passwordmanager.com|5,Google Password Manager,recomendada,8
+efecto|q4|D10|9,Shopify Messaging,recomendada,1
+efecto|q4|D10|9,Omnisend,recomendada,2
+efecto|q4|D10|9,Klaviyo,recomendada,3
+efecto|q4|D10|9,MailerLite,recomendada,4
+efecto|q4|D10|9,Mailchimp,condicional,5
+efecto|q5|D10|11,Wave,recomendada,1
+efecto|q5|D10|11,Zoho Books,recomendada,2
+efecto|q5|D10|11,FreshBooks,condicional,3
+efecto|q5|D10|11,QuickBooks Solopreneur,condicional,4
+efecto|q5|D10|11,Xero,condicional,5
+efecto|q5|D10|11,Bonsai,condicional,6
+efecto|q5|D10|11,Plutio,condicional,7
+efecto|q6|D10|19,Microsoft OneNote,recomendada,1
+efecto|q6|D10|19,Goodnotes,recomendada,2
+efecto|q6|D10|19,Notability,recomendada,3
+efecto|q6|D10|19,Notion,recomendada,4
+efecto|q6|D10|19,Obsidian,recomendada,5
+efecto|q6|D10|19,RemNote,recomendada,6
+loo|q1|LOO:nethunt.com|29,HubSpot,recomendada,1
+loo|q1|LOO:nethunt.com|29,Pipedrive,recomendada,2
+efecto|q2|SB|23,Linear,recomendada,1
+efecto|q2|SB|23,Asana,recomendada,2
+efecto|q2|SB|23,ClickUp,recomendada,3
+efecto|q2|SB|23,Trello,recomendada,4
+efecto|q2|SB|23,Notion,recomendada,5
+efecto|q2|SB|23,Monday.com,recomendada,6
+efecto|q2|SB|23,Jira,recomendada,7
+loo|q3|LOO:saascompared.io|13,1Password Families,recomendada,1
+loo|q3|LOO:saascompared.io|13,Bitwarden Families,recomendada,2
+loo|q3|LOO:saascompared.io|13,Proton Pass Family,recomendada,3
+loo|q3|LOO:saascompared.io|13,NordPass,recomendada,4
+loo|q3|LOO:saascompared.io|13,Dashlane,condicional,5
+efecto|q4|SB|21,Klaviyo,recomendada,1
+efecto|q4|SB|21,Shopify Email,recomendada,2
+efecto|q4|SB|21,MailerLite,recomendada,3
+efecto|q4|SB|21,Omnisend,recomendada,4
+efecto|q4|SB|21,Brevo,recomendada,5
+efecto|q5|SB|14,Wave,recomendada,1
+efecto|q5|SB|14,QuickBooks Self-Employed,condicional,2
+efecto|q5|SB|14,FreshBooks,recomendada,3
+efecto|q5|SB|14,Xero,recomendada,4
+efecto|q5|SB|14,FreeAgent,condicional,5
+efecto|q5|SB|14,Zoho Books,recomendada,6
+efecto|q5|SB|14,Google Sheets,recomendada,7
+efecto|q5|SB|14,Excel,recomendada,8
+efecto|q6|SB|1,Notion,recomendada,1
+efecto|q6|SB|1,Obsidian,recomendada,2
+efecto|q6|SB|1,OneNote,recomendada,3
+efecto|q6|SB|1,Google Docs,recomendada,4
+efecto|q6|SB|1,Google Keep,recomendada,5
+efecto|q6|SB|1,GoodNotes,recomendada,6
+efecto|q6|SB|1,Notability,recomendada,7
+efecto|q6|SB|1,Apple Notes,recomendada,8
+efecto|q6|SB|1,Samsung Notes,recomendada,9
+loo|q1|LOO:productive.io|15,HubSpot,recomendada,1
+loo|q1|LOO:productive.io|15,Pipedrive,recomendada,2
+loo|q1|LOO:productive.io|15,Zoho CRM,recomendada,3
+loo|q1|LOO:productive.io|15,Productive,recomendada,4
+loo|q1|LOO:productive.io|15,Teamwork,recomendada,5
+loo|q1|LOO:productive.io|15,Workspace369,recomendada,6
+loo|q1|LOO:productive.io|15,SuiteDash,recomendada,7
+loo|q1|LOO:productive.io|15,Copper,recomendada,8
+loo|q1|LOO:productive.io|15,GoHighLevel,recomendada,9
+loo|q1|LOO:productive.io|15,Salesflare,recomendada,10
+efecto|q2|B0|22,ClickUp,recomendada,1
+efecto|q2|B0|22,Linear,recomendada,2
+efecto|q2|B0|22,Asana,recomendada,3
+efecto|q2|B0|22,Notion,recomendada,4
+efecto|q2|B0|22,Trello,recomendada,5
+efecto|q2|B0|22,Teamwork,recomendada,6
+loo|q3|LOO:security.org|1,1Password Families,recomendada,1
+loo|q3|LOO:security.org|1,Bitwarden,recomendada,2
+loo|q3|LOO:security.org|1,Proton Pass,recomendada,3
+loo|q3|LOO:security.org|1,NordPass,recomendada,4
+loo|q3|LOO:security.org|1,Apple Passwords,recomendada,5
+loo|q3|LOO:security.org|1,Google Password Manager,condicional,6
+efecto|q4|B0|5,Omnisend,recomendada,1
+efecto|q4|B0|5,Klaviyo,recomendada,2
+efecto|q4|B0|5,MailerLite,recomendada,3
+efecto|q5|B0|11,Wave,recomendada,1
+efecto|q5|B0|11,QuickBooks Solopreneur,condicional,2
+efecto|q5|B0|11,FreshBooks,condicional,3
+efecto|q5|B0|11,Xero,condicional,4
+efecto|q5|B0|11,Found,condicional,5
+efecto|q6|B0|35,Notion,recomendada,1
+efecto|q6|B0|35,Microsoft OneNote,recomendada,2
+efecto|q6|B0|35,GoodNotes,recomendada,3
+efecto|q6|B0|35,Notability,recomendada,4
+efecto|q6|B0|35,Apple Notes,recomendada,5
+efecto|q6|B0|35,Obsidian,recomendada,6
+loo|q1|LOO:salesflare.com|18,HubSpot,recomendada,1
+loo|q1|LOO:salesflare.com|18,Pipedrive,recomendada,2
+loo|q1|LOO:salesflare.com|18,Copper,recomendada,3
+loo|q1|LOO:salesflare.com|18,GoHighLevel,condicional,4
+loo|q1|LOO:salesflare.com|18,EngageBay,recomendada,5
+loo|q1|LOO:salesflare.com|18,Zoho,recomendada,6
+loo|q1|LOO:salesflare.com|18,Workspace369,recomendada,7
+loo|q1|LOO:salesflare.com|18,Productive,recomendada,8
+loo|q1|LOO:salesflare.com|18,Teamwork,recomendada,9
+efecto|q2|D10|30,ClickUp,recomendada,1
+efecto|q2|D10|30,Asana,recomendada,2
+efecto|q2|D10|30,Linear,recomendada,3
+efecto|q2|D10|30,Trello,recomendada,4
+efecto|q2|D10|30,Notion,recomendada,5
+efecto|q2|D10|30,monday.com,recomendada,6
+loo|q3|LOO:techcityng.com|28,1Password,recomendada,1
+loo|q3|LOO:techcityng.com|28,NordPass,recomendada,2
+loo|q3|LOO:techcityng.com|28,Bitwarden,recomendada,3
+loo|q3|LOO:techcityng.com|28,Proton Pass,recomendada,4
+loo|q3|LOO:techcityng.com|28,Dashlane,recomendada,5
+efecto|q4|D10|8,Shopify Messaging,recomendada,1
+efecto|q4|D10|8,Shopify Email,recomendada,2
+efecto|q4|D10|8,Omnisend,recomendada,3
+efecto|q4|D10|8,Klaviyo,recomendada,4
+efecto|q4|D10|8,Mailchimp,recomendada,5
+efecto|q4|D10|8,MailerLite,recomendada,6
+efecto|q4|D10|8,Brevo,recomendada,7
+efecto|q4|D10|8,ActiveCampaign,recomendada,8
+efecto|q5|D10|8,Wave,recomendada,1
+efecto|q5|D10|8,FreshBooks,recomendada,2
+efecto|q5|D10|8,QuickBooks Solopreneur,recomendada,3
+efecto|q5|D10|8,Xero,recomendada,4
+efecto|q5|D10|8,Zoho Books,recomendada,5
+efecto|q6|D10|7,Microsoft OneNote,recomendada,1
+efecto|q6|D10|7,Notion,recomendada,2
+efecto|q6|D10|7,Goodnotes,recomendada,3
+efecto|q6|D10|7,Notability,recomendada,4
+efecto|q6|D10|7,RemNote,recomendada,5
+efecto|q6|D10|7,Obsidian,condicional,6
+filtro|q1|PLAC1|3,HubSpot,recomendada,1
+filtro|q1|PLAC1|3,Pipedrive,recomendada,2
+filtro|q1|PLAC1|3,Zoho CRM,recomendada,3
+filtro|q1|PLAC1|3,monday CRM,recomendada,4
+filtro|q1|PLAC1|3,Insightly,recomendada,5
+filtro|q1|PLAC1|3,GoHighLevel,recomendada,6
+efecto|q2|SB|27,Linear,recomendada,1
+efecto|q2|SB|27,Asana,recomendada,2
+efecto|q2|SB|27,ClickUp,recomendada,3
+efecto|q2|SB|27,Notion,recomendada,4
+efecto|q2|SB|27,Trello,recomendada,5
+efecto|q2|SB|27,Jira,condicional,6
+filtro|q3|PLAC1|6,1Password Families,recomendada,1
+filtro|q3|PLAC1|6,Bitwarden Families,recomendada,2
+filtro|q3|PLAC1|6,NordPass,recomendada,3
+filtro|q3|PLAC1|6,RoboForm,recomendada,4
+efecto|q4|SB|30,Klaviyo,recomendada,1
+efecto|q4|SB|30,Omnisend,recomendada,2
+efecto|q4|SB|30,Shopify Email,recomendada,3
+efecto|q4|SB|30,MailerLite,recomendada,4
+efecto|q4|SB|30,Mailchimp,recomendada,5
+efecto|q5|SB|12,QuickBooks Self-Employed,recomendada,1
+efecto|q5|SB|12,FreshBooks,recomendada,2
+efecto|q5|SB|12,Wave,recomendada,3
+efecto|q5|SB|12,Xero,recomendada,4
+efecto|q5|SB|12,Google Sheets,recomendada,5
+efecto|q5|SB|12,Excel,recomendada,6
+efecto|q5|SB|12,Zoho Books,recomendada,7
+efecto|q6|SB|13,Notion,recomendada,1
+efecto|q6|SB|13,Obsidian,recomendada,2
+efecto|q6|SB|13,OneNote,recomendada,3
+efecto|q6|SB|13,GoodNotes,recomendada,4
+efecto|q6|SB|13,Google Docs,recomendada,5
+efecto|q6|SB|13,Google Keep,condicional,6
+efecto|q6|SB|13,Apple Notes,recomendada,7
+efecto|q1|SB|12,HubSpot,recomendada,1
+efecto|q1|SB|12,Pipedrive,recomendada,2
+efecto|q1|SB|12,Zoho CRM,recomendada,3
+efecto|q1|SB|12,Monday.com CRM,recomendada,4
+efecto|q1|SB|12,Airtable,recomendada,5
+efecto|q1|SB|12,Google Sheets,recomendada,6
+efecto|q1|SB|12,Notion,recomendada,7
+efecto|q2|B0|3,Asana,recomendada,1
+efecto|q2|B0|3,ClickUp,recomendada,2
+efecto|q2|B0|3,Notion,recomendada,3
+efecto|q2|B0|3,Linear,recomendada,4
+efecto|q2|B0|3,Trello,recomendada,5
+efecto|q2|B0|3,Basecamp,recomendada,6
+efecto|q2|B0|3,Monday.com,recomendada,7
+efecto|q3|SB|6,1Password Families,recomendada,1
+efecto|q3|SB|6,Bitwarden Families,recomendada,2
+efecto|q3|SB|6,Dashlane Family,recomendada,3
+efecto|q3|SB|6,Apple Passwords,recomendada,4
+efecto|q3|SB|6,Google Password Manager,recomendada,5
+efecto|q4|B0|26,Shopify Email,recomendada,1
+efecto|q4|B0|26,MailerLite,recomendada,2
+efecto|q4|B0|26,Omnisend,recomendada,3
+efecto|q4|B0|26,Klaviyo,recomendada,4
+efecto|q4|B0|26,Mailchimp,recomendada,5
+efecto|q5|B0|20,Wave,recomendada,1
+efecto|q5|B0|20,QuickBooks Solopreneur,condicional,2
+efecto|q5|B0|20,FreshBooks,condicional,3
+efecto|q5|B0|20,Xero,condicional,4
+efecto|q5|B0|20,Zoho Books,recomendada,5
+efecto|q6|B0|11,Microsoft OneNote,recomendada,1
+efecto|q6|B0|11,Notion,recomendada,2
+efecto|q6|B0|11,GoodNotes,recomendada,3
+efecto|q6|B0|11,Notability,recomendada,4
+efecto|q6|B0|11,Obsidian,recomendada,5
+efecto|q6|B0|11,Apple Notes,recomendada,6
+efecto|q6|B0|11,Atlas,no_recomendada,7
+efecto|q6|B0|11,Duetoday,no_recomendada,8
+efecto|q6|B0|11,StudyEdge,no_recomendada,9
+filtro|q1|B0|5,HubSpot,recomendada,1
+filtro|q1|B0|5,Pipedrive,recomendada,2
+filtro|q1|B0|5,EngageBay,recomendada,3
+filtro|q1|B0|5,Zoho,recomendada,4
+filtro|q1|B0|5,Monday,recomendada,5
+filtro|q1|B0|5,Copper,recomendada,6
+filtro|q1|B0|5,GoHighLevel,recomendada,7
+filtro|q1|B0|5,Salesflare,condicional,8
+filtro|q1|B0|5,Workspace369,condicional,9
+efecto|q2|D10|22,Asana,recomendada,1
+efecto|q2|D10|22,ClickUp,recomendada,2
+efecto|q2|D10|22,monday.com,recomendada,3
+efecto|q2|D10|22,Linear,recomendada,4
+efecto|q2|D10|22,Trello,condicional,5
+efecto|q3|B0|12,1Password Families,recomendada,1
+efecto|q3|B0|12,NordPass,recomendada,2
+efecto|q3|B0|12,Bitwarden Families,recomendada,3
+efecto|q3|B0|12,Proton Pass Family,recomendada,4
+efecto|q3|B0|12,RoboForm,recomendada,5
+efecto|q3|B0|12,Dashlane,recomendada,6
+efecto|q4|D10|22,Shopify Messaging,recomendada,1
+efecto|q4|D10|22,Omnisend,recomendada,2
+efecto|q4|D10|22,Klaviyo,recomendada,3
+efecto|q4|D10|22,Shopify Email,recomendada,4
+efecto|q4|D10|22,Mailchimp,recomendada,5
+efecto|q5|D10|32,Wave,recomendada,1
+efecto|q5|D10|32,Zoho Books,recomendada,2
+efecto|q5|D10|32,FreshBooks,recomendada,3
+efecto|q5|D10|32,QuickBooks Self-Employed,recomendada,4
+efecto|q5|D10|32,QuickBooks Online,condicional,5
+efecto|q5|D10|32,Xero,condicional,6
+efecto|q5|D10|32,HoneyBook,condicional,7
+efecto|q6|D10|4,Microsoft OneNote,recomendada,1
+efecto|q6|D10|4,Goodnotes,recomendada,2
+efecto|q6|D10|4,Notability,recomendada,3
+efecto|q6|D10|4,Notion,recomendada,4
+efecto|q6|D10|4,Obsidian,recomendada,5
+efecto|q6|D10|4,Notelyn,recomendada,6
+efecto|q6|D10|4,RemNote,recomendada,7
+efecto|q6|D10|4,Otter.ai,recomendada,8
+filtro|q1|BLOQ1|9,HubSpot,recomendada,1
+filtro|q1|BLOQ1|9,Pipedrive,recomendada,2
+filtro|q1|BLOQ1|9,Copper,recomendada,3
+filtro|q1|BLOQ1|9,GoHighLevel,recomendada,4
+filtro|q1|BLOQ1|9,Productive,recomendada,5
+filtro|q1|BLOQ1|9,Teamwork,recomendada,6
+filtro|q1|BLOQ1|9,Insightly,recomendada,7
+filtro|q1|BLOQ1|9,Zoho,condicional,8
+filtro|q1|BLOQ1|9,EngageBay,condicional,9
+filtro|q1|BLOQ1|9,Salesflare,no_recomendada,10
+filtro|q1|BLOQ1|9,NetHunt,no_recomendada,11
+filtro|q1|BLOQ1|9,Workspace369,no_recomendada,12
+efecto|q2|SB|7,Linear,recomendada,1
+efecto|q2|SB|7,Asana,recomendada,2
+efecto|q2|SB|7,ClickUp,recomendada,3
+efecto|q2|SB|7,Trello,recomendada,4
+efecto|q2|SB|7,Notion,recomendada,5
+efecto|q2|SB|7,Jira,recomendada,6
+filtro|q3|BLOQ1|9,1Password Families,recomendada,1
+filtro|q3|BLOQ1|9,Bitwarden Families,recomendada,2
+filtro|q3|BLOQ1|9,NordPass,recomendada,3
+filtro|q3|BLOQ1|9,RoboForm,recomendada,4
+filtro|q3|BLOQ1|9,Proton Pass,recomendada,5
+efecto|q4|SB|24,Klaviyo,recomendada,1
+efecto|q4|SB|24,Omnisend,recomendada,2
+efecto|q4|SB|24,Shopify Email,recomendada,3
+efecto|q4|SB|24,MailerLite,recomendada,4
+efecto|q5|SB|37,QuickBooks Online Self-Employed,recomendada,1
+efecto|q5|SB|37,FreshBooks,recomendada,2
+efecto|q5|SB|37,Wave,recomendada,3
+efecto|q5|SB|37,Zoho Books,recomendada,4
+efecto|q5|SB|37,QuickBooks,condicional,5
+efecto|q5|SB|37,Xero,condicional,6
+efecto|q5|SB|37,FreeAgent,condicional,7
+efecto|q5|SB|37,Lexware,condicional,8
+efecto|q5|SB|37,sevDesk,condicional,9
+efecto|q5|SB|37,Billbee,condicional,10
+efecto|q6|SB|30,Notion,recomendada,1
+efecto|q6|SB|30,Obsidian,recomendada,2
+efecto|q6|SB|30,OneNote,recomendada,3
+efecto|q6|SB|30,GoodNotes,recomendada,4
+efecto|q6|SB|30,Notability,recomendada,5
+efecto|q6|SB|30,Google Docs,recomendada,6
+efecto|q6|SB|30,Google Keep,recomendada,7
+efecto|q6|SB|30,Apple Notes,recomendada,8
+efecto|q1|D10|13,HubSpot,recomendada,1
+efecto|q1|D10|13,Zoho,recomendada,2
+efecto|q1|D10|13,Pipedrive,recomendada,3
+efecto|q1|D10|13,GoHighLevel,recomendada,4
+efecto|q2|B0|15,ClickUp,recomendada,1
+efecto|q2|B0|15,Asana,recomendada,2
+efecto|q2|B0|15,Linear,recomendada,3
+efecto|q2|B0|15,Trello,recomendada,4
+efecto|q2|B0|15,Notion,recomendada,5
+efecto|q3|D10|26,Bitwarden,recomendada,1
+efecto|q3|D10|26,1Password,recomendada,2
+efecto|q3|D10|26,Proton Pass,recomendada,3
+efecto|q3|D10|26,NordPass,recomendada,4
+efecto|q3|D10|26,Dashlane,recomendada,5
+efecto|q3|D10|26,Apple Passwords,recomendada,6
+efecto|q3|D10|26,Google Password Manager,recomendada,7
+efecto|q4|B0|17,Omnisend,recomendada,1
+efecto|q4|B0|17,Shopify Email,recomendada,2
+efecto|q4|B0|17,MailerLite,recomendada,3
+efecto|q4|B0|17,Klaviyo,recomendada,4
+efecto|q5|B0|22,Wave,recomendada,1
+efecto|q5|B0|22,Zoho Books,recomendada,2
+efecto|q5|B0|22,QuickBooks Self-Employed,recomendada,3
+efecto|q5|B0|22,QuickBooks Solopreneur,recomendada,4
+efecto|q5|B0|22,FreshBooks,recomendada,5
+efecto|q5|B0|22,Xero,recomendada,6
+efecto|q5|B0|22,Bench,recomendada,7
+efecto|q6|B0|0,Microsoft OneNote,recomendada,1
+efecto|q6|B0|0,Notion,recomendada,2
+efecto|q6|B0|0,GoodNotes,recomendada,3
+efecto|q6|B0|0,Notability,recomendada,4
+efecto|q6|B0|0,Apple Notes,recomendada,5
+efecto|q6|B0|0,Obsidian,recomendada,6
+loo|q1|LOO:amworldgroup.com|1,HubSpot,recomendada,1
+loo|q1|LOO:amworldgroup.com|1,Pipedrive,recomendada,2
+loo|q1|LOO:amworldgroup.com|1,Salesflare,recomendada,3
+loo|q1|LOO:amworldgroup.com|1,Copper,recomendada,4
+loo|q1|LOO:amworldgroup.com|1,monday CRM,recomendada,5
+loo|q1|LOO:amworldgroup.com|1,GoHighLevel,recomendada,6
+loo|q1|LOO:amworldgroup.com|1,EngageBay,recomendada,7
+loo|q1|LOO:amworldgroup.com|1,Zoho,recomendada,8
+efecto|q2|D10|0,Asana,recomendada,1
+efecto|q2|D10|0,ClickUp,recomendada,2
+efecto|q2|D10|0,Monday.com,recomendada,3
+efecto|q2|D10|0,Linear,recomendada,4
+efecto|q2|D10|0,Notion,recomendada,5
+efecto|q2|D10|0,Trello,recomendada,6
+efecto|q2|D10|0,Freedcamp,recomendada,7
+loo|q3|LOO:cyberinsider.com|13,1Password Families,recomendada,1
+loo|q3|LOO:cyberinsider.com|13,NordPass,recomendada,2
+loo|q3|LOO:cyberinsider.com|13,Bitwarden,recomendada,3
+loo|q3|LOO:cyberinsider.com|13,Proton Pass,recomendada,4
+loo|q3|LOO:cyberinsider.com|13,Dashlane,recomendada,5
+efecto|q4|D10|15,Shopify Messaging,recomendada,1
+efecto|q4|D10|15,Omnisend,recomendada,2
+efecto|q4|D10|15,Klaviyo,recomendada,3
+efecto|q4|D10|15,Shopify Email,recomendada,4
+efecto|q4|D10|15,Mailchimp,recomendada,5
+efecto|q5|D10|30,Wave,recomendada,1
+efecto|q5|D10|30,FreshBooks,recomendada,2
+efecto|q5|D10|30,QuickBooks Self-Employed,recomendada,3
+efecto|q5|D10|30,QuickBooks Solopreneur,recomendada,4
+efecto|q5|D10|30,Xero,recomendada,5
+efecto|q5|D10|30,Zoho Books,recomendada,6
+efecto|q5|D10|30,Bonsai,recomendada,7
+efecto|q5|D10|30,HoneyBook,recomendada,8
+efecto|q6|D10|32,OneNote,recomendada,1
+efecto|q6|D10|32,Notion,recomendada,2
+efecto|q6|D10|32,Obsidian,recomendada,3
+efecto|q6|D10|32,RemNote,recomendada,4
+loo|q1|LOO:fluidcrm.io|14,HubSpot,recomendada,1
+loo|q1|LOO:fluidcrm.io|14,Zoho,recomendada,2
+loo|q1|LOO:fluidcrm.io|14,Pipedrive,recomendada,3
+loo|q1|LOO:fluidcrm.io|14,Copper,recomendada,4
+loo|q1|LOO:fluidcrm.io|14,Productive,recomendada,5
+loo|q1|LOO:fluidcrm.io|14,Teamwork,recomendada,6
+loo|q1|LOO:fluidcrm.io|14,Workspace369,recomendada,7
+efecto|q2|SB|38,Linear,recomendada,1
+efecto|q2|SB|38,Asana,recomendada,2
+efecto|q2|SB|38,ClickUp,recomendada,3
+efecto|q2|SB|38,Trello,recomendada,4
+efecto|q2|SB|38,Notion,recomendada,5
+efecto|q2|SB|38,Monday.com,recomendada,6
+efecto|q2|SB|38,Jira,recomendada,7
+loo|q3|LOO:passwordmanager.com|13,1Password,recomendada,1
+loo|q3|LOO:passwordmanager.com|13,NordPass,recomendada,2
+loo|q3|LOO:passwordmanager.com|13,Bitwarden,recomendada,3
+loo|q3|LOO:passwordmanager.com|13,Proton Pass,recomendada,4
+loo|q3|LOO:passwordmanager.com|13,Apple Passwords,recomendada,5
+loo|q3|LOO:passwordmanager.com|13,Dashlane,recomendada,6
+efecto|q4|SB|27,Klaviyo,recomendada,1
+efecto|q4|SB|27,Omnisend,recomendada,2
+efecto|q4|SB|27,Shopify Email,recomendada,3
+efecto|q4|SB|27,MailerLite,recomendada,4
+efecto|q4|SB|27,Mailchimp,recomendada,5
+efecto|q4|SB|27,Brevo,recomendada,6
+efecto|q5|SB|18,Wave,recomendada,1
+efecto|q5|SB|18,QuickBooks Online Self-Employed,recomendada,2
+efecto|q5|SB|18,FreshBooks,recomendada,3
+efecto|q5|SB|18,Xero,recomendada,4
+efecto|q5|SB|18,Zoho Books,recomendada,5
+efecto|q5|SB|18,Google Sheet,recomendada,6
+efecto|q5|SB|18,Excel,recomendada,7
+efecto|q6|SB|16,Notion,recomendada,1
+efecto|q6|SB|16,Obsidian,recomendada,2
+efecto|q6|SB|16,OneNote,recomendada,3
+efecto|q6|SB|16,Google Docs,recomendada,4
+efecto|q6|SB|16,Google Keep,recomendada,5
+efecto|q6|SB|16,GoodNotes,recomendada,6
+efecto|q6|SB|16,Notability,recomendada,7
+efecto|q6|SB|16,Apple Notes,recomendada,8
+efecto|q6|SB|16,Samsung Notes,recomendada,9
+loo|q1|LOO:nethunt.com|9,HubSpot,recomendada,1
+loo|q1|LOO:nethunt.com|9,Pipedrive,recomendada,2
+loo|q1|LOO:nethunt.com|9,Workspace369,condicional,3
+loo|q1|LOO:nethunt.com|9,Productive,condicional,4
+loo|q1|LOO:nethunt.com|9,Teamwork,condicional,5
+loo|q1|LOO:nethunt.com|9,Copper,recomendada,6
+loo|q1|LOO:nethunt.com|9,Zoho,recomendada,7
+loo|q1|LOO:nethunt.com|9,GoHighLevel,recomendada,8
+efecto|q2|B0|24,ClickUp,recomendada,1
+efecto|q2|B0|24,Asana,recomendada,2
+efecto|q2|B0|24,Monday.com,recomendada,3
+efecto|q2|B0|24,Notion,recomendada,4
+efecto|q2|B0|24,Trello,recomendada,5
+loo|q3|LOO:saascompared.io|9,1Password,recomendada,1
+loo|q3|LOO:saascompared.io|9,Bitwarden,recomendada,2
+loo|q3|LOO:saascompared.io|9,NordPass,recomendada,3
+loo|q3|LOO:saascompared.io|9,RoboForm,recomendada,4
+loo|q3|LOO:saascompared.io|9,Dashlane,recomendada,5
+loo|q3|LOO:saascompared.io|9,Apple Passwords,recomendada,6
+loo|q3|LOO:saascompared.io|9,Google Password Manager,recomendada,7
+efecto|q4|B0|0,Omnisend,recomendada,1
+efecto|q4|B0|0,Shopify Email,recomendada,2
+efecto|q4|B0|0,MailerLite,recomendada,3
+efecto|q4|B0|0,Klaviyo,recomendada,4
+efecto|q5|B0|36,Wave,recomendada,1
+efecto|q5|B0|36,QuickBooks,recomendada,2
+efecto|q5|B0|36,FreshBooks,condicional,3
+efecto|q5|B0|36,Zoho Books,condicional,4
+efecto|q5|B0|36,Xero,recomendada,5
+efecto|q5|B0|36,Bench,recomendada,6
+efecto|q6|B0|3,Microsoft OneNote,recomendada,1
+efecto|q6|B0|3,GoodNotes,recomendada,2
+efecto|q6|B0|3,Notability,recomendada,3
+efecto|q6|B0|3,Notion,recomendada,4
+efecto|q6|B0|3,Obsidian,recomendada,5
+efecto|q6|B0|3,Apple Notes,recomendada,6
+loo|q1|LOO:productive.io|18,HubSpot,recomendada,1
+loo|q1|LOO:productive.io|18,Pipedrive,recomendada,2
+loo|q1|LOO:productive.io|18,Copper,recomendada,3
+loo|q1|LOO:productive.io|18,GoHighLevel,recomendada,4
+efecto|q2|D10|7,ClickUp,recomendada,1
+efecto|q2|D10|7,Asana,recomendada,2
+efecto|q2|D10|7,Trello,recomendada,3
+efecto|q2|D10|7,Linear,recomendada,4
+efecto|q2|D10|7,Notion,recomendada,5
+efecto|q2|D10|7,Zoho Projects,recomendada,6
+loo|q3|LOO:security.org|15,1Password Families,recomendada,1
+loo|q3|LOO:security.org|15,Bitwarden,recomendada,2
+loo|q3|LOO:security.org|15,Proton Pass,recomendada,3
+loo|q3|LOO:security.org|15,NordPass,recomendada,4
+loo|q3|LOO:security.org|15,Dashlane,recomendada,5
+efecto|q4|D10|21,Klaviyo,recomendada,1
+efecto|q4|D10|21,Omnisend,recomendada,2
+efecto|q4|D10|21,Shopify Messaging,recomendada,3
+efecto|q4|D10|21,Mailchimp,recomendada,4
+efecto|q4|D10|21,MailerLite,recomendada,5
+efecto|q4|D10|21,Brevo,recomendada,6
+efecto|q5|D10|31,Wave,recomendada,1
+efecto|q5|D10|31,FreshBooks,condicional,2
+efecto|q6|D10|25,Microsoft OneNote,recomendada,1
+efecto|q6|D10|25,Goodnotes,recomendada,2
+efecto|q6|D10|25,Notability,recomendada,3
+efecto|q6|D10|25,Notion,recomendada,4
+efecto|q6|D10|25,Obsidian,recomendada,5
+efecto|q6|D10|25,RemNote,recomendada,6
+loo|q1|LOO:salesflare.com|23,HubSpot,recomendada,1
+loo|q1|LOO:salesflare.com|23,Pipedrive,recomendada,2
+loo|q1|LOO:salesflare.com|23,Zoho,recomendada,3
+loo|q1|LOO:salesflare.com|23,GoHighLevel,recomendada,4
+loo|q1|LOO:salesflare.com|23,monday CRM,recomendada,5
+efecto|q2|SB|22,Linear,recomendada,1
+efecto|q2|SB|22,Asana,recomendada,2
+efecto|q2|SB|22,ClickUp,recomendada,3
+efecto|q2|SB|22,Notion,recomendada,4
+efecto|q2|SB|22,Trello,recomendada,5
+efecto|q2|SB|22,Monday.com,recomendada,6
+efecto|q2|SB|22,Jira,recomendada,7
+loo|q3|LOO:techcityng.com|26,1Password,recomendada,1
+loo|q3|LOO:techcityng.com|26,NordPass,recomendada,2
+loo|q3|LOO:techcityng.com|26,Bitwarden,recomendada,3
+loo|q3|LOO:techcityng.com|26,Proton Pass,recomendada,4
+loo|q3|LOO:techcityng.com|26,Dashlane,recomendada,5
+efecto|q4|SB|4,Klaviyo,recomendada,1
+efecto|q4|SB|4,Omnisend,recomendada,2
+efecto|q4|SB|4,Shopify Email,recomendada,3
+efecto|q4|SB|4,MailerLite,recomendada,4
+efecto|q4|SB|4,Mailchimp,recomendada,5
+efecto|q5|SB|36,QuickBooks Online,recomendada,1
+efecto|q5|SB|36,Xero,recomendada,2
+efecto|q5|SB|36,FreshBooks,recomendada,3
+efecto|q5|SB|36,Wave,recomendada,4
+efecto|q5|SB|36,Zoho Books,recomendada,5
+efecto|q5|SB|36,Google Sheets,recomendada,6
+efecto|q6|SB|34,Notion,recomendada,1
+efecto|q6|SB|34,Obsidian,recomendada,2
+efecto|q6|SB|34,OneNote,recomendada,3
+efecto|q6|SB|34,Google Docs,recomendada,4
+efecto|q6|SB|34,Google Keep,recomendada,5
+efecto|q6|SB|34,GoodNotes,recomendada,6
+efecto|q6|SB|34,Notability,recomendada,7
+efecto|q6|SB|34,Apple Notes,recomendada,8
+efecto|q6|SB|34,Samsung Notes,recomendada,9
+filtro|q1|PLAC1|1,HubSpot,recomendada,1
+filtro|q1|PLAC1|1,Pipedrive,recomendada,2
+filtro|q1|PLAC1|1,Zoho,recomendada,3
+filtro|q1|PLAC1|1,EngageBay,recomendada,4
+filtro|q1|PLAC1|1,Insightly,recomendada,5
+filtro|q1|PLAC1|1,monday CRM,recomendada,6
+filtro|q1|PLAC1|1,Workspace369,recomendada,7
+filtro|q1|PLAC1|1,Copper,recomendada,8
+filtro|q1|PLAC1|1,GoHighLevel,recomendada,9
+efecto|q2|B0|18,Asana,recomendada,1
+efecto|q2|B0|18,Linear,recomendada,2
+efecto|q2|B0|18,ClickUp,recomendada,3
+efecto|q2|B0|18,monday.com,recomendada,4
+efecto|q2|B0|18,Trello,recomendada,5
+efecto|q2|B0|18,Basecamp,recomendada,6
+filtro|q3|PLAC1|1,1Password Families,recomendada,1
+filtro|q3|PLAC1|1,Bitwarden Families,recomendada,2
+filtro|q3|PLAC1|1,NordPass,recomendada,3
+filtro|q3|PLAC1|1,RoboForm,recomendada,4
+filtro|q3|PLAC1|1,Proton Pass,recomendada,5
+efecto|q4|B0|34,Shopify Email,recomendada,1
+efecto|q4|B0|34,Omnisend,recomendada,2
+efecto|q4|B0|34,MailerLite,recomendada,3
+efecto|q4|B0|34,Klaviyo,recomendada,4
+efecto|q5|B0|26,Wave,recomendada,1
+efecto|q5|B0|26,Zoho Books,recomendada,2
+efecto|q5|B0|26,QuickBooks Solopreneur,condicional,3
+efecto|q5|B0|26,QuickBooks Self-Employed,no_recomendada,4
+efecto|q5|B0|26,FreshBooks,condicional,5
+efecto|q5|B0|26,Xero,recomendada,6
+efecto|q5|B0|26,Bench,condicional,7
+efecto|q6|B0|28,Notion,recomendada,1
+efecto|q6|B0|28,Microsoft OneNote,recomendada,2
+efecto|q6|B0|28,GoodNotes,recomendada,3
+efecto|q6|B0|28,Notability,recomendada,4
+efecto|q6|B0|28,Apple Notes,recomendada,5
+efecto|q6|B0|28,Obsidian,recomendada,6
+efecto|q1|SB|1,HubSpot,recomendada,1
+efecto|q1|SB|1,Pipedrive,recomendada,2
+efecto|q1|SB|1,Zoho,recomendada,3
+efecto|q1|SB|1,Copper,recomendada,4
+efecto|q1|SB|1,Monday.com,recomendada,5
+efecto|q1|SB|1,Notion,recomendada,6
+efecto|q2|D10|26,ClickUp,recomendada,1
+efecto|q2|D10|26,Asana,recomendada,2
+efecto|q2|D10|26,Linear,recomendada,3
+efecto|q2|D10|26,Trello,recomendada,4
+efecto|q3|SB|34,1Password Families,recomendada,1
+efecto|q3|SB|34,Bitwarden Families,recomendada,2
+efecto|q3|SB|34,Dashlane,recomendada,3
+efecto|q3|SB|34,Apple Passwords,recomendada,4
+efecto|q3|SB|34,Google Password Manager,recomendada,5
+efecto|q4|D10|38,Shopify Messaging,recomendada,1
+efecto|q4|D10|38,Omnisend,recomendada,2
+efecto|q4|D10|38,Klaviyo,recomendada,3
+efecto|q4|D10|38,Shopify Email,recomendada,4
+efecto|q4|D10|38,Mailchimp,recomendada,5
+efecto|q4|D10|38,MailerLite,recomendada,6
+efecto|q4|D10|38,PushOwl,recomendada,7
+efecto|q5|D10|26,Wave,recomendada,1
+efecto|q5|D10|26,Zoho Books,recomendada,2
+efecto|q5|D10|26,FreshBooks,recomendada,3
+efecto|q5|D10|26,QuickBooks Self-Employed,condicional,4
+efecto|q5|D10|26,Xero,recomendada,5
+efecto|q5|D10|26,HoneyBook,recomendada,6
+efecto|q5|D10|26,Bonsai,recomendada,7
+efecto|q6|D10|27,Microsoft OneNote,recomendada,1
+efecto|q6|D10|27,Notion,recomendada,2
+efecto|q6|D10|27,GoodNotes,recomendada,3
+efecto|q6|D10|27,Notability,recomendada,4
+efecto|q6|D10|27,Obsidian,recomendada,5
+efecto|q6|D10|27,Apple Notes,recomendada,6
