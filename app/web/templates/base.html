@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% block meta %}{% endblock %}
+{# Vista previa de los enlaces (WhatsApp, Slack, LinkedIn, X). La imagen sale de scripts/og_image/og.html. #}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ product_name }}">
+<meta property="og:title" content="{{ self.title() | striptags | trim }}">
+<meta property="og:description" content="Randomized experiments that show which sources change whether an AI recommends your brand, with placebo controls.">
+<meta property="og:image" content="{{ request.base_url }}static/brand/answershed-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="See which sources move AI recommendations about your brand.">
+<meta name="twitter:card" content="summary_large_image">
 <title>{% block title %}{{ product_name }}{% endblock %}</title>
 <link rel="icon" href="/static/brand/answershed-favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/static/fonts/funnel-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>

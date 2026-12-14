@@ -1379,3 +1379,24 @@ async def test_why_page_shows_the_real_validation():
     ):
         assert needle in text, needle
     assert "give or take 8" not in text and "Illustrative" not in text
+
+
+async def test_link_preview_tags_on_every_public_page():
+    async with _client(_app()) as c:
+        home = (await c.get("/")).text
+        compare = (await c.get("/compare")).text
+        image = await c.get("/static/brand/answershed-og.png")
+
+    def og(page: str, prop: str) -> str:
+        m = re.search(rf'<meta property="og:{prop}" content="([^"]*)">', page)
+        assert m, prop
+        return html.unescape(m.group(1))
+
+    assert og(home, "title") == "Acme · See which sources move AI recommendations about your brand"
+    assert og(home, "site_name") == "Acme"
+    assert og(home, "image").startswith("http") and og(home, "image").endswith("/static/brand/answershed-og.png")
+    assert (og(home, "image:width"), og(home, "image:height")) == ("1200", "630")
+    assert '<meta name="twitter:card" content="summary_large_image">' in home
+    assert "Compare" in og(compare, "title") and og(compare, "title") != og(home, "title")
+    assert image.status_code == 200 and image.headers["content-type"] == "image/png"
+    assert image.content[16:24] == (1200).to_bytes(4, "big") + (630).to_bytes(4, "big")  # tamaño en la cabecera IHDR
