@@ -44,14 +44,15 @@ SUBTITLE = "Put your budget where the answer comes from."
 LANDING_TEXTS = (
     H1,
     SUBTITLE,
-    "Source testing for AI recommendations",
-    "Sound familiar?",
+    "Is G2 still worth it for AI answers?",
+    "Everyone has a theory about what the AI reads.",
+    "Experiments are for brands Claude already recommends.",
     "A number you can defend.",
     "Pay per decision.",
     "We measure. We never promise that an AI will recommend you.",
     "We aren't taking payments yet. Join the waitlist and we'll contact you.",
-    "Know what moves AI answers before you spend.",
-    "No payment now. We'll email you when we open.",
+    "Know which sources move your recommendation before you spend.",
+    "No payment now. When we open, we'll email you to set up your free baseline check. We run up to 5 a week.",
     CONSENT,
 )
 PAGES = ("/", "/methodology", "/privacy", "/terms", "/compare", "/why-answershed")
@@ -140,8 +141,8 @@ async def test_landing_title_subtitle_and_description():
     assert html.unescape(title) == "Acme · See which sources move AI recommendations about your brand"
     description = re.search(r'<meta name="description" content="([^"]+)">', r.text)
     assert description and html.unescape(description.group(1)) == (
-        "Randomized experiments that show which of your sources change whether an AI recommends your brand, with "
-        "placebo controls and an interval for every source.")
+        "Is G2 still worth it for AI answers? Test which sources change how often Claude recommends your brand, with "
+        "placebo controls and a 95% interval for each.")
     main = _main(r.text)
     h1s = re.findall(r"<h1[^>]*>(.*?)</h1>", main, re.S)
     assert [html.unescape(h) for h in h1s] == [H1]  # un solo H1, sin marcas adentro: el texto completo en el HTML
@@ -236,14 +237,14 @@ async def test_pricing_v2_texts():
     assert "p below 0.017" in home and "We guarantee the method, never the result." in home
     assert "$490 now and $300 when the re-test runs: two experiments for $790 instead of $980." in home
     assert "Credited in full toward an Experiment if you upgrade within 30 days of your report." in home
-    assert "What if the AI doesn't read G2, or the site I pay for?" in home
+    assert "Can you tell whether G2, or our latest press coverage, changes Claude's answer?" in home
     assert "A null result is a result" not in home
     assert "Free baseline check." in home and "10 founding pilots, free." in home
     assert "you approve the text before it goes out" in home
     assert "Founding pilots: the first 10 companies we accept get a Pilot free" in terms
     assert "Re-test: you pay for it when it runs." in terms and "Your experiment data" in terms
     assert "Experiment data." in privacy
-    assert "3 sources for $190, or 10 for $490." in why
+    assert "test up to 3 sources for $190, or up to 10 for $490." in why
     for page in (home, why, compare):
         assert "many teams use both" not in page.lower()
     assert "Experiment + Re-test (two payments)" in compare
@@ -282,7 +283,7 @@ async def test_waitlist_section_keeps_its_form():
     for needle in ('name="email"', 'name="company"', 'name="consent"', 'name="leave_blank"',
                    'action="/waitlist#waitlist"', '<button type="submit">Reserve an experiment</button>'):
         assert needle in body, needle
-    assert body.count("<form") == 1 and "No payment now. We'll email you when we open." in body
+    assert body.count("<form") == 1 and "we'll email you to set up your free baseline check" in body
 
 
 @pytest.mark.db
@@ -1162,13 +1163,15 @@ async def test_why_page():
     assert chart and "Real data · 13 Dec 2026" in _text(chart.group(1))
     text = _text(main)
     # las dos correcciones del copy (spec §5.5)
-    assert "Being cited and changing the answer can differ" in text
-    assert "Does G2, or that press placement, actually change the AI's answer?" in text
+    assert "In another category, G2 could carry real weight." in text
+    assert "Does G2, or that press coverage, actually change the AI's answer?" in text
+    assert "Claude already recommends you for your buying question." in text  # la opción C (14 dic)
+    assert "ChatGPT" not in text and "2 to 11" not in text
     assert "changes nothing" not in text and "actually make the AI recommend" not in text
     for phrase in ("Why it pays to know which source carries the weight", "Start with your question",
                    "Use Acme when", "Pick something else when", "Acme vs each alternative",
                    "Track with one, test with the other", "Test the source before you fund it.",
-                   "Today, Claude Haiku 5.5 through the API with web search."):
+                   "Today, Claude Haiku 5.5 through the API, with web search."):
         assert phrase in text, phrase
     assert "Answershed" not in text  # el nombre sale de product_name
     assert re.search(r'<a [^>]*href="/#waitlist"[^>]*>Reserve an experiment</a>', main)
@@ -1320,18 +1323,18 @@ async def test_landing_shows_the_real_validation():
         page = (await c.get("/")).text
     text = _plain(page)
     for needle in (
-        "One question. Over 1,000 runs. One source missing at a time.",
-        "across more than a thousand runs",
+        "Your buying question, asked over 1,000 times, with one source missing at a time.",
+        "We ask Claude your buying question more than a thousand times",
         "Ask one buying question more than a thousand times",
         "Runs 1–200 · baseline 30.5%",
-        "Claude read review sites, comparison blogs and vendor guides",
-        "In some runs Claude can't read toolradar.com.",
-        "Without toolradar.com, Insightly dropped from 30.5% to 2%.",
+        "The same ten lists came up in 196 of 200 runs",
+        "Claude's web search can't return toolradar.com.",
+        "With toolradar.com blocked, Claude recommended Insightly in 2% of runs instead of 30.5%.",
         "“What's the best CRM for a small marketing agency?”",
         "Model tested: Claude Haiku 5.5 · web search · 1,920 runs · 13 Dec 2026",
         "30.5% Insightly's rate with every source available",
         "2 of 10 sources moved it beyond noise",
-        "toolradar.com largest effect",
+        "0 of 1,920 runs retrieved a blocked page",
         "toolradar.com −28.5 pts , 95% interval from −35.4 to −20.7 pts",
         "bestcrmforconsultants.com +17.5 pts , 95% interval from +5.8 to +28.9 pts",
         "capterra.com −0.5 pts , 95% interval from −11 to +10.8 pts",
@@ -1339,11 +1342,12 @@ async def test_landing_shows_the_real_validation():
         "Real data from our validation run on 13 December 2026. Insightly is not a client; we picked it to test the "
         "method. Rates are measured with a block list on (see Methodology, Limits).",
         "About 1,920 for an Experiment with 10 sources and 1,220 for a Pilot with 3",
-        "In our CRM test, Claude never read g2.com or capterra.com, and blocking them changed nothing.",
+        "In our CRM test, Claude didn't read g2.com or capterra.com in any of 200 baseline runs.",
+        "What if Claude doesn't recommend us yet?",
     ):
         assert needle in text, needle
     for old in ("Sample data, for illustration", "440", "Hundreds of runs", "hundreds of", "G2, Reddit and the press",
-                "g2.com blocked", "38%"):
+                "g2.com blocked", "38%", "review sites, comparison blogs", "zero everywhere"):
         assert old not in text, old
     # Solo las dos fuentes con "Moves your rate" van resaltadas; productive.io (posible) no, aunque su intervalo no
     # toque el cero.

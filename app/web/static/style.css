@@ -691,6 +691,7 @@ body.public .home-hero h1 {
 }
 .home-hero .lead { margin: 14px auto 0; }
 .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 28px; }
+.hero-hint { max-width: 560px; margin: 16px auto 0; line-height: 1.5; }
 
 /* Los flujos (canvas de landing.js) */
 .flowbox { position: relative; }
