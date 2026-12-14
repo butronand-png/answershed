@@ -10,7 +10,7 @@ DEFAULT_SECRET_KEY = "dev-only-change-me"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
-    product_name: str = "Untitled"
+    product_name: str = "Answershed"
     environment: Literal["dev", "prod"] = "dev"
     database_url: str = "postgresql://app:app@localhost:5432/app"
     redis_url: str = "redis://localhost:6379/0"

@@ -457,6 +457,7 @@ def test_env_example_names_the_domain_and_holds_no_secrets():
     assert values["DOMAIN"] == ""
     assert values["ANTHROPIC_API_KEY"] == values["ADMIN_PASSWORD"] == values["CONTACT_EMAIL"] == ""
     assert values["SECRET_KEY"] == DEFAULT_SECRET_KEY and values["ENGINE_MODE"] == "replay"
+    assert values["PRODUCT_NAME"] == "Answershed"
     # El tamaño que se vende (13 dic) y un tope por experimento que lo deja correr, iguales a los de Settings.
     assert (values["N_B0"], values["N_SB"], values["N_ARM"]) == ("200", "20", "100")
     assert (values["MAX_DAILY_USD"], values["MAX_EXPERIMENT_USD"]) == ("40.0", "40.0")
