@@ -34,7 +34,7 @@ SECRET = "waitlist test secret key, long enough"
 CONTACT = "contact@example.org"
 CONSENT = "I agree to be contacted about this product and accept the privacy notice."
 NOTICES = (
-    "Measures Claude Haiku 5.5 and a second model from another AI developer through their APIs with web search. It "
+    "Measures Claude Haiku 5.5 through the API with web search. It "
     "does not measure consumer AI apps, and a result for one model says little about another.",
     "AI outputs can be wrong, and they change over time.",
     "These are measured effects, not guarantees. A source with no detectable effect may still matter at a larger "
@@ -166,8 +166,8 @@ async def test_landing_has_the_three_plans():
     text = _text(r.text)
     for old in ("$499", "$990", "$1,490"):
         assert old not in text, old
-    assert ("Models tested today: Claude Haiku 5.5 and a second model from another AI developer, both through their "
-            "APIs with web search. Each report names the model it tested.") in text
+    assert ("Model tested today: Claude Haiku 5.5, through the API with web search. A second model from another AI "
+            "developer is coming soon. Each report names the model it tested.") in text
 
 
 class _Headings(HTMLParser):
@@ -1175,8 +1175,8 @@ async def test_why_page():
     for phrase in ("Why it pays to know which source carries the weight", "Start with your question",
                    "Use Acme when", "Pick something else when", "Acme vs each alternative",
                    "Track with one, test with the other", "Test the source before you fund it.",
-                   "Two models today, through their APIs with web search: Claude Haiku 5.5 and a second model from "
-                   "another AI developer. Each report names the model it tested."):
+                   "Claude Haiku 5.5 today, through the API with web search. A second model from another AI "
+                   "developer is coming soon."):
         assert phrase in text, phrase
     assert "Answershed" not in text  # el nombre sale de product_name
     assert re.search(r'<a [^>]*href="/#waitlist"[^>]*>Reserve an experiment</a>', main)
@@ -1420,8 +1420,8 @@ async def test_link_preview_tags_on_every_public_page():
 # Las páginas públicas nunca nombran al segundo modelo ni a su empresa: es "a second model from another AI developer".
 SECOND_MODEL_NAMES = ("openai", "chatgpt", "gpt-")
 WHICH_AI_ANSWER = (
-    "Two models today, through their APIs with web search: Claude Haiku 5.5 and a second model from another AI "
-    "developer. Each report names the model it tested. Each model runs the full experiment and gets its own results. "
+    "Claude Haiku 5.5 today, through the API with web search. A second model from another AI developer is coming "
+    "soon. Each model will run the full experiment and get its own results, and each report names the model it tested. "
     "They search the web with different tools, so a site that moves one can leave the other unchanged. Answers in "
     "consumer apps can differ.")
 
@@ -1458,7 +1458,8 @@ async def test_landing_carries_the_icp_copy():
     pricing = _plain(re.search(r'<section [^>]*id="pricing"[^>]*>(.*?)</section>', page, re.S).group(1))
     for needle in (
         "Early-access pricing, in US dollars. One experiment is one buying question on one date. A Pilot tests one AI "
-        "model. An Experiment and a Re-test run on both models we test, with separate results for each.",
+        "model. An Experiment and a Re-test run on every model we test, with separate results for each: Claude today, "
+        "and a second model from another AI developer soon.",
         "Within 3 business days, we email you how often Claude recommended you, with its interval, the sites it read, "
         "and whether an experiment is worth it. Experiments are for brands Claude already recommends.",
         "10 founding pilots, free. Of the companies Claude already recommends, the first 10 we accept get a free Pilot "
@@ -1466,8 +1467,8 @@ async def test_landing_carries_the_icp_copy():
         "Of the companies Claude already recommends, the first 10 we accept get it free on Claude, in exchange for a "
         "case study.",
         "The experiment in our sample report passed all three checks.",
-        "Models tested today: Claude Haiku 5.5 and a second model from another AI developer, both through their APIs "
-        "with web search. Each report names the model it tested.",
+        "Model tested today: Claude Haiku 5.5, through the API with web search. A second model from another AI "
+        "developer is coming soon. Each report names the model it tested.",
     ):
         assert needle in pricing, needle
     faq = re.findall(r"<details><summary>(.*?)</summary><p>(.*?)</p></details>", page, re.S)
@@ -1487,7 +1488,7 @@ async def test_why_page_carries_the_two_model_copy():
     assert "Why does AI recommend a competitor with fewer reviews?" in answers and len(faq) == 6
     pairs = [(_plain(dt), _plain(dd)) for dt, dd in re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", main, re.S)]
     assert ("You need many AI assistants covered today.",
-            "We test two AI models through their APIs. Monitoring tools cover many more.") in pairs
+            "We test Claude today and are adding a second AI model. Monitoring tools cover many more.") in pairs
     assert pairs[0][0] == "Claude already recommends you for your buying question."  # la opción C va primero
 
 
@@ -1498,15 +1499,15 @@ async def test_compare_terms_and_methodology_carry_the_two_model_copy():
         methodology = _plain((await c.get("/methodology")).text)
     assert ('<p class="hint">Experiments are for brands Claude already recommends for their buying question. A free '
             'baseline check tells you whether it does.</p>') in compare
-    assert ("Acme runs experiments on AI models through their APIs with web search: today, Claude Haiku 5.5 and a "
-            "second model from another AI developer. Each report names the model it tested. For each source you give "
+    assert ("Acme runs experiments on AI models through their APIs with web search: today, Claude Haiku 5.5, and soon "
+            "a second model from another AI developer. Each report names the model it tested. For each source you give "
             "us, it measures how that model's recommendation rate for your brand changes when the source is "
             "blocked.") in terms
     assert ("No affiliation Not affiliated with or endorsed by Anthropic or any other AI developer. Claude is a product "
             "of Anthropic. We only measure the models we test.") in terms
     for needle in (
-        "We measure AI models through their APIs with web search: Claude Haiku 5.5 and a second model from another AI "
-        "developer, named in each report. We do not measure consumer AI apps, and a result for one model says little "
+        "We measure AI models through their APIs with web search: Claude Haiku 5.5 today, and soon a second model from "
+        "another AI developer. Each report names the model it tested. We do not measure consumer AI apps, and a result for one model says little "
         "about another.",
         "Sources in a report link to the page the model read.",
         "When an experiment covers two models, each runs the full design on its own and gets its own results. We "

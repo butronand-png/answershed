@@ -1025,3 +1025,23 @@ Fallan con el texto nuevo; hay que cambiar las cadenas viejas por las nuevas de 
 6. WD1, el plazo de 3 días sin punto de partida (menor): **aplicado.** Ahora cuenta desde la pregunta confirmada, como T3.
 7. L15 y T2, dos subordinadas sobre "companies" (menor): **aplicado** con el texto sugerido.
 8. M4, orden lógico y cola de la última oración (menor): **aplicado** con el texto sugerido. Conserva lo que pide §6 ("for every model we test") en una oración aparte, y la cadena de `tests/test_web_public.py:390` ("sends a block list, and the arms differ only in what the list holds.") vuelve a coincidir.
+
+---
+
+# Publicado antes del motor (14-dic-2026, decisión de André)
+
+André pidió que el copy saliera en el sitio antes que el motor de OpenAI. Para que el sitio no dijera algo falso, las líneas que daban por hecho el segundo modelo cambiaron a "Claude hoy, el segundo pronto" (commit "Sitio: Claude hoy y el segundo modelo pronto"). **Cuando salga el motor, se regresan a la versión de dos modelos** de este documento:
+
+| Archivo | Va hoy | Vuelve a |
+|---|---|---|
+| landing.html, why.html | FAQ "Which AI do you test?": "Claude Haiku 5.5 today, through the API with web search. A second model from another AI developer is coming soon. Each model will run the full experiment and get its own results, and each report names the model it tested. …" | "Two models today, … Each model runs the full experiment and gets its own results. …" |
+| landing.html | Nota de la tabla: "today tests Claude" | "tests 2 AI models" |
+| landing.html | Precios: "…run on every model we test, with separate results for each: Claude today, and a second model from another AI developer soon." | "…run on both models we test, with separate results for each." |
+| landing.html | Nota bajo los precios: "Model tested today: Claude Haiku 5.5, through the API with web search. A second model from another AI developer is coming soon. …" | "Models tested today: Claude Haiku 5.5 and a second model from another AI developer, both through their APIs with web search. …" |
+| why.html | dd: "We test Claude today and are adding a second AI model. Monitoring tools cover many more." | "We test two AI models through their APIs. Monitoring tools cover many more." |
+| compare.html | "#1\|Claude today" y "source testing · today: Claude" | "#2\|via API" y "source testing · 2 AI models" |
+| terms.html | "today, Claude Haiku 5.5, and soon a second model from another AI developer." | "today, Claude Haiku 5.5 and a second model from another AI developer." |
+| methodology.html | Límites: "…Claude Haiku 5.5 today, and soon a second model from another AI developer. Each report names the model it tested." y "The second model we are adding blocks whole domains only, so for it a source will have to be a domain." | "…Claude Haiku 5.5 and a second model from another AI developer, named in each report." y "The second model we test blocks whole domains only, so for it a source must be a domain." |
+| _disclaimers.html | Versión sin `disclaimer_model`: "Measures Claude Haiku 5.5 through the API with web search. …" | "Measures Claude Haiku 5.5 and a second model from another AI developer through their APIs with web search. …" |
+
+Las pruebas de `tests/test_web_public.py` que fijan estas líneas también se regresan.

@@ -76,7 +76,7 @@
 <section class="card">
   <h2>Limits</h2>
   <ul>
-    <li>We measure AI models through their APIs with web search: Claude Haiku 5.5 and a second model from another AI developer, named in each report. We do not measure consumer AI apps, and a result for one model says little about another.</li>
+    <li>We measure AI models through their APIs with web search: Claude Haiku 5.5 today, and soon a second model from another AI developer. Each report names the model it tested. We do not measure consumer AI apps, and a result for one model says little about another.</li>
     {#- La potencia de la etiqueta "Moves your rate" (q < 0.10 con BH sobre Fisher), simulada el 13 dic con tasa base
         0.3 y 0.5 y con 1 o 10 fuentes. Solo hay cifras para los dos tamaños simulados; con otro, la frase no da números. -#}
     {%- if (n_b0, n_arm) == (200, 100) %}
@@ -94,7 +94,7 @@
 <section class="card">
   <h2>How blocking works</h2>
   <p>We block a domain by giving the model's own search tool the domain in a block list. For Claude we also send its <code>www.</code> variant, and Claude's search tool documentation says a domain also covers its subdomains. In the experiment in our sample report (Claude, 13 December 2026), none of its 1,920 runs retrieved a blocked page.</p>
-  <p>A source given as a path, for example <code>g2.com/categories/crm</code>, is sent to Claude's search tool as a path. The second model we test blocks whole domains only, so for it a source must be a domain. A dedicated test is still verifying that Claude's tool honors paths. Meanwhile, every report measures leaks for each arm, that is, runs that still retrieved a blocked page. The report shows the leak rate of the worst arm, and adds a “Leak in {arm}” alert for any arm above 2%. If a path source's arm shows that alert, read its effect with care.</p>
+  <p>A source given as a path, for example <code>g2.com/categories/crm</code>, is sent to Claude's search tool as a path. The second model we are adding blocks whole domains only, so for it a source will have to be a domain. A dedicated test is still verifying that Claude's tool honors paths. Meanwhile, every report measures leaks for each arm, that is, runs that still retrieved a blocked page. The report shows the leak rate of the worst arm, and adds a “Leak in {arm}” alert for any arm above 2%. If a path source's arm shows that alert, read its effect with care.</p>
 </section>
 
 {% include "_disclaimers.html" %}

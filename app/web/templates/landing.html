@@ -130,7 +130,7 @@
       <table>
         <thead><tr><th scope="col">Tool</th><th scope="col">Method</th><th scope="col">Uncertainty shown</th><th scope="col">Entry price</th></tr></thead>
         <tbody>
-          <tr class="home-us"><th scope="row">{{ product_name }}<span class="cell-note">tests 2 AI models</span></th><td><span class="method-tag method-tag-test">Randomized experiment</span> blocks third-party sources</td><td>95% interval on each source's effect</td><td><span class="cmp-price">$190</span><span class="cell-note">one-time · Pilot</span></td></tr>
+          <tr class="home-us"><th scope="row">{{ product_name }}<span class="cell-note">today tests Claude</span></th><td><span class="method-tag method-tag-test">Randomized experiment</span> blocks third-party sources</td><td>95% interval on each source's effect</td><td><span class="cmp-price">$190</span><span class="cell-note">one-time · Pilot</span></td></tr>
           <tr><th scope="row">Profound</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">Custom</span><span class="cell-note">enterprise</span></td></tr>
           <tr><th scope="row">Peec AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">$95/mo</span></td></tr>
           <tr><th scope="row">Otterly.AI</th><td><span class="method-tag">Monitoring</span></td><td>Not shown publicly</td><td><span class="cmp-price">€29/mo</span></td></tr>
@@ -148,7 +148,7 @@
   <div class="wrap-wide">
     <p class="label">Pricing</p>
     <h2 id="pricing-title" class="dither">Pay per decision.</h2>
-    <p class="section-lead">Early-access pricing, in US dollars. One experiment is one buying question on one date. A Pilot tests one AI model. An Experiment and a Re-test run on both models we test, with separate results for each. We have no published case studies yet, which is why prices are low. If prices go up, we'll post the new ones here 30 days before they take effect.</p>
+    <p class="section-lead">Early-access pricing, in US dollars. One experiment is one buying question on one date. A Pilot tests one AI model. An Experiment and a Re-test run on every model we test, with separate results for each: Claude today, and a second model from another AI developer soon. We have no published case studies yet, which is why prices are low. If prices go up, we'll post the new ones here 30 days before they take effect.</p>
     <div class="pfree">
       <p><strong>Free baseline check.</strong> We run your question on Claude 60 times, set up like an experiment's baseline. Within 3 business days, we email you how often Claude recommended you, with its interval, the sites it read, and whether an experiment is worth it. Experiments are for brands Claude already recommends. If your rate is too low to test, or Claude doesn't read the sources you care about, we tell you not to buy. The check and its list of sites are yours either way. One question per company, for up to 5 companies a week.</p>
       <p><strong>10 founding pilots, free.</strong> Of the companies Claude already recommends, the first 10 we accept get a free Pilot on Claude. In return, we publish the result as a case study, and you approve the text before it goes out.</p>
@@ -168,7 +168,7 @@
     <p class="hint">The experiment in our sample report passed all three checks.</p>
     <p class="promise">We measure. We never promise that an AI will recommend you.</p>
     <p class="hint">We aren't taking payments yet. Join the waitlist and we'll contact you.</p>
-    <p class="hint">Models tested today: Claude Haiku 5.5 and a second model from another AI developer, both through their APIs with web search. Each report names the model it tested.</p>
+    <p class="hint">Model tested today: Claude Haiku 5.5, through the API with web search. A second model from another AI developer is coming soon. Each report names the model it tested.</p>
   </div>
 </section>
 
@@ -178,7 +178,7 @@
     <h2 id="faq-title" class="dither">Questions before you reserve</h2>
     <div class="why-faq">
       <details><summary>Isn't GEO snake oil?</summary><p>A lot of advice in this space is untested. Our method is public: randomized blocking, placebo controls, a fixed sample and intervals. In our sample report, blocking placebo sites moved Insightly's rate by 5.5 points or less, and blocking toolradar.com moved it by 28.5. <a href="/methodology">Read the methodology</a> and judge it yourself.</p></details>
-      <details><summary>Which AI do you test?</summary><p>Two models today, through their APIs with web search: Claude Haiku 5.5 and a second model from another AI developer. Each report names the model it tested. Each model runs the full experiment and gets its own results. They search the web with different tools, so a site that moves one can leave the other unchanged. Answers in consumer apps can differ.</p></details>
+      <details><summary>Which AI do you test?</summary><p>Claude Haiku 5.5 today, through the API with web search. A second model from another AI developer is coming soon. Each model will run the full experiment and get its own results, and each report names the model it tested. They search the web with different tools, so a site that moves one can leave the other unchanged. Answers in consumer apps can differ.</p></details>
       <details><summary>What if Claude doesn't recommend us yet?</summary><p>An experiment measures how your rate changes when the model can't read each source. With no rate yet, there's little to measure, so we won't sell you one. Your free baseline check still shows which sites Claude reads for your buying question.</p></details>
       <details><summary>How many runs is enough?</summary><p>About 1,920 per model for an Experiment with 10 sources and 1,220 for a Pilot with 3: 200 baseline runs, 20 without search, and 100 for each source and for each of 7 control arms (placebos and the dose curve). That gives each source's effect a 95% interval of about ±12 points or narrower.</p></details>
       <details><summary>Can you tell whether G2, or our latest press coverage, changes Claude's answer?</summary><p>Only if Claude reads it for your buying question, and the free baseline check shows that before you pay. If it does, we block it in a random share of runs and measure how your rate changes without it, with a 95% interval. A small effect can be real and still not show. In our CRM test, Claude didn't read g2.com or capterra.com in any of 200 baseline runs. That was one question on one date, so your category may look different.</p></details>
