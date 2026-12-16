@@ -1,0 +1,403 @@
+{
+  "query": "What's the best CRM for a small marketing agency?",
+  "brand": "Insightly",
+  "brand_aliases": [],
+  "competitors": [
+    "HubSpot",
+    "Pipedrive",
+    "Copper",
+    "Zoho"
+  ],
+  "sources": [
+    "insightly.com",
+    "toolradar.com",
+    "crmcompared.com",
+    "productive.io",
+    "salesflare.com",
+    "nethunt.com",
+    "bestcrmforconsultants.com",
+    "workspace369.com",
+    "g2.com",
+    "capterra.com"
+  ],
+  "arms": [
+    {
+      "code": "B0",
+      "kind": "baseline",
+      "blocked": [
+        "example.com",
+        "www.example.com"
+      ],
+      "target": null,
+      "dose": 0,
+      "search": true,
+      "n": 200
+    },
+    {
+      "code": "SB",
+      "kind": "no_search",
+      "blocked": [],
+      "target": null,
+      "dose": null,
+      "search": false,
+      "n": 20
+    },
+    {
+      "code": "SRC:insightly.com",
+      "kind": "source",
+      "blocked": [
+        "insightly.com",
+        "www.insightly.com"
+      ],
+      "target": "insightly.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:toolradar.com",
+      "kind": "source",
+      "blocked": [
+        "toolradar.com",
+        "www.toolradar.com"
+      ],
+      "target": "toolradar.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:crmcompared.com",
+      "kind": "source",
+      "blocked": [
+        "crmcompared.com",
+        "www.crmcompared.com"
+      ],
+      "target": "crmcompared.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:productive.io",
+      "kind": "source",
+      "blocked": [
+        "productive.io",
+        "www.productive.io"
+      ],
+      "target": "productive.io",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:salesflare.com",
+      "kind": "source",
+      "blocked": [
+        "salesflare.com",
+        "www.salesflare.com"
+      ],
+      "target": "salesflare.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:nethunt.com",
+      "kind": "source",
+      "blocked": [
+        "nethunt.com",
+        "www.nethunt.com"
+      ],
+      "target": "nethunt.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:bestcrmforconsultants.com",
+      "kind": "source",
+      "blocked": [
+        "bestcrmforconsultants.com",
+        "www.bestcrmforconsultants.com"
+      ],
+      "target": "bestcrmforconsultants.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:workspace369.com",
+      "kind": "source",
+      "blocked": [
+        "workspace369.com",
+        "www.workspace369.com"
+      ],
+      "target": "workspace369.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:g2.com",
+      "kind": "source",
+      "blocked": [
+        "g2.com",
+        "www.g2.com"
+      ],
+      "target": "g2.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "SRC:capterra.com",
+      "kind": "source",
+      "blocked": [
+        "capterra.com",
+        "www.capterra.com"
+      ],
+      "target": "capterra.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "D2",
+      "kind": "dose",
+      "blocked": [
+        "amworldgroup.com",
+        "www.amworldgroup.com",
+        "bestcrmforconsultants.com",
+        "www.bestcrmforconsultants.com",
+        "noteplan.co",
+        "www.noteplan.co",
+        "saasprobe.com",
+        "www.saasprobe.com",
+        "vitals.app",
+        "www.vitals.app",
+        "aimadefor.com",
+        "www.aimadefor.com",
+        "crowjack.com",
+        "www.crowjack.com",
+        "sender.net",
+        "www.sender.net",
+        "passwordmanager.com",
+        "www.passwordmanager.com",
+        "maarket.ai",
+        "www.maarket.ai",
+        "guideflow.com",
+        "www.guideflow.com",
+        "sullytyler.com",
+        "www.sullytyler.com",
+        "solomediagroup.com",
+        "www.solomediagroup.com",
+        "kenznote.com",
+        "www.kenznote.com",
+        "pwdfortress.com",
+        "www.pwdfortress.com",
+        "guidedsuccessacademy.com",
+        "www.guidedsuccessacademy.com"
+      ],
+      "target": null,
+      "dose": 2,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "D4",
+      "kind": "dose",
+      "blocked": [
+        "amworldgroup.com",
+        "www.amworldgroup.com",
+        "bestcrmforconsultants.com",
+        "www.bestcrmforconsultants.com",
+        "nethunt.com",
+        "www.nethunt.com",
+        "productive.io",
+        "www.productive.io",
+        "noteplan.co",
+        "www.noteplan.co",
+        "saasprobe.com",
+        "www.saasprobe.com",
+        "vitals.app",
+        "www.vitals.app",
+        "aimadefor.com",
+        "www.aimadefor.com",
+        "crowjack.com",
+        "www.crowjack.com",
+        "sender.net",
+        "www.sender.net",
+        "passwordmanager.com",
+        "www.passwordmanager.com",
+        "maarket.ai",
+        "www.maarket.ai",
+        "guideflow.com",
+        "www.guideflow.com",
+        "sullytyler.com",
+        "www.sullytyler.com",
+        "solomediagroup.com",
+        "www.solomediagroup.com",
+        "kenznote.com",
+        "www.kenznote.com"
+      ],
+      "target": null,
+      "dose": 4,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "D8",
+      "kind": "dose",
+      "blocked": [
+        "amworldgroup.com",
+        "www.amworldgroup.com",
+        "bestcrmforconsultants.com",
+        "www.bestcrmforconsultants.com",
+        "nethunt.com",
+        "www.nethunt.com",
+        "productive.io",
+        "www.productive.io",
+        "tasksession.com",
+        "www.tasksession.com",
+        "toolradar.com",
+        "www.toolradar.com",
+        "workspace369.com",
+        "www.workspace369.com",
+        "aeoengine.ai",
+        "www.aeoengine.ai",
+        "noteplan.co",
+        "www.noteplan.co",
+        "saasprobe.com",
+        "www.saasprobe.com",
+        "vitals.app",
+        "www.vitals.app",
+        "aimadefor.com",
+        "www.aimadefor.com",
+        "crowjack.com",
+        "www.crowjack.com",
+        "sender.net",
+        "www.sender.net",
+        "passwordmanager.com",
+        "www.passwordmanager.com",
+        "maarket.ai",
+        "www.maarket.ai"
+      ],
+      "target": null,
+      "dose": 8,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "D16",
+      "kind": "dose",
+      "blocked": [
+        "amworldgroup.com",
+        "www.amworldgroup.com",
+        "bestcrmforconsultants.com",
+        "www.bestcrmforconsultants.com",
+        "nethunt.com",
+        "www.nethunt.com",
+        "productive.io",
+        "www.productive.io",
+        "tasksession.com",
+        "www.tasksession.com",
+        "toolradar.com",
+        "www.toolradar.com",
+        "workspace369.com",
+        "www.workspace369.com",
+        "aeoengine.ai",
+        "www.aeoengine.ai",
+        "contentmavericks.com",
+        "www.contentmavericks.com",
+        "fluidcrm.io",
+        "www.fluidcrm.io",
+        "stacknota.com",
+        "www.stacknota.com",
+        "hustlerslibrary.com",
+        "www.hustlerslibrary.com",
+        "rendframe.com",
+        "www.rendframe.com",
+        "casrai.org",
+        "www.casrai.org",
+        "sales-surge.io",
+        "www.sales-surge.io",
+        "smallbusinesssoftwareguide.com",
+        "www.smallbusinesssoftwareguide.com"
+      ],
+      "target": null,
+      "dose": 16,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "PL:tinrise.com",
+      "kind": "placebo",
+      "blocked": [
+        "tinrise.com",
+        "www.tinrise.com"
+      ],
+      "target": "tinrise.com",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "PL:stackshare.io",
+      "kind": "placebo",
+      "blocked": [
+        "stackshare.io",
+        "www.stackshare.io"
+      ],
+      "target": "stackshare.io",
+      "dose": null,
+      "search": true,
+      "n": 100
+    },
+    {
+      "code": "P16",
+      "kind": "placebo_dose",
+      "blocked": [
+        "noteplan.co",
+        "www.noteplan.co",
+        "saasprobe.com",
+        "www.saasprobe.com",
+        "vitals.app",
+        "www.vitals.app",
+        "aimadefor.com",
+        "www.aimadefor.com",
+        "crowjack.com",
+        "www.crowjack.com",
+        "sender.net",
+        "www.sender.net",
+        "passwordmanager.com",
+        "www.passwordmanager.com",
+        "maarket.ai",
+        "www.maarket.ai",
+        "guideflow.com",
+        "www.guideflow.com",
+        "sullytyler.com",
+        "www.sullytyler.com",
+        "solomediagroup.com",
+        "www.solomediagroup.com",
+        "kenznote.com",
+        "www.kenznote.com",
+        "pwdfortress.com",
+        "www.pwdfortress.com",
+        "guidedsuccessacademy.com",
+        "www.guidedsuccessacademy.com",
+        "vantageos.tech",
+        "www.vantageos.tech",
+        "getvaglio.co",
+        "www.getvaglio.co"
+      ],
+      "target": null,
+      "dose": 16,
+      "search": true,
+      "n": 100
+    }
+  ],
+  "notes": [
+    "16 placebo domains came from the reserve list"
+  ]
+}
