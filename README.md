@@ -53,11 +53,12 @@ docker compose exec web python -m scripts.seed_domain_pool
 ## Replay mode (no internet, no spending)
 
 - `ENGINE_MODE=replay` is the default in `.env.example` and in `compose.yaml`. The worker then answers every run from a recording instead of calling Claude. Replay costs nothing.
-- The recording is `data/replay/demo.jsonl` (`REPLAY_PATH`), one JSON line per recorded run. Answers are looked up by question and arm, and reused in turn when an arm needs more runs than were recorded.
+- The recording is `data/replay/demo.jsonl` (`REPLAY_PATH`), one JSON line per recorded run: the 1,920 runs of our validation experiment of 13 December 2026. Answers are looked up by question and arm, and reused in turn when an arm needs more runs than were recorded.
 - Next to it, `data/replay/demo.json` holds the recorded experiment's inputs and its arms. An experiment with the same question and sources reuses those arms, so its placebo domains match the recording instead of being drawn again from today's domain pool.
 - In the admin, "New experiment" shows a "Load demo inputs" button only when the recording exists. The button fills the form with the recorded question, brand, competitors and sources.
 - A question or source that isn't in the recording can't be replayed: its runs fail with "not in replay recording", and the experiment ends in error.
 - Without network: HTMX and Chart.js are vendored in `app/web/static/vendor/`, and tldextract uses its bundled list of public suffixes. Once the images are built, replay mode needs no internet.
+- `RUNS_PER_MINUTE=60` also applies to a replay, so the 1,920 recorded runs take about half an hour. To see the demo faster, set `RUNS_PER_MINUTE=1000` in `.env` before starting, and they take about a minute; go back to 60 before you use live mode.
 - Nothing spends money unless `ENGINE_MODE=live`.
 
 ### Recording the demo
@@ -302,7 +303,7 @@ How the project uses each unit of Fuentes de Datos (ITAM, fall 2026):
 | 4. Free software and operating systems | Ubuntu on the server and an open-source stack (Python, FastAPI, Postgres, Redis, Caddy, Docker); the code is MIT-licensed. The container runs as an unprivileged user, and file permissions protect the secrets (`chmod 600 .env`) and the backups. |
 | 5. The terminal and bash | `scripts/backup.sh` and `scripts/purge_waitlist.sh` (`set -euo pipefail`, pipes, `trap`, `mktemp`, `find`), cron, and every operation in this README. |
 | 6. Regular expressions | Splitting the sources on commas and newlines (`app/inputs.py`, `app/domains.py`), checking domain labels (`_LABEL` in `app/domains.py`), normalizing brand names (`app/extract.py`), and checking waitlist emails (`EMAIL` in `app/web/public.py`) and report links (`TOKEN` in `app/web/report.py`). |
-| 7. Git and GitHub | Work on branches, merged into `main` through pull requests; Emiliano's labels arrive in a pull request; problems are tracked in GitHub issues; `.gitignore` keeps `.env` out of the repository. |
+| 7. Git and GitHub | Work on branches, merged into `main` through pull requests; Emiliano's labels arrived in a pull request; `.gitignore` keeps `.env` out of the repository. |
 | 8. Containers | `Dockerfile` (uv and an unprivileged user) and `compose.yaml`: five services, a healthcheck, named volumes, a `prod` profile for Caddy, restart policies, log rotation and memory limits. |
 | 9. Python | uv with `pyproject.toml` and `uv.lock`; FastAPI, Jinja2, pydantic-settings, psycopg 3 and asyncio; pytest with fake clients (`tests/fakes.py`), so no test calls the real API. |
 | 10. APIs | The Claude Messages API with the web search tool (`web_search_20260318`, with `blocked_domains` for each arm) and a forced tool (`record_brands`) for structured extraction, in `app/engine.py` and `app/extract.py`; retries on rate limits and overloads; our own endpoints (`/healthz`, `/r/{token}/runs.csv`). |
@@ -311,8 +312,8 @@ How the project uses each unit of Fuentes de Datos (ITAM, fall 2026):
 ## Team and evidence
 
 - **André Butrón** builds the app: design, code, deployment and the paid runs.
-- **Emiliano Millán** labels the extraction sample by hand (the 200 answers in `data/labels/muestra.csv`, following `data/labels/INSTRUCCIONES.md`) and delivers `data/labels/etiquetas_emiliano.csv` in a pull request; `scripts.eval_extraction` scores the extractor against it. He also reviews how brand names and their aliases are grouped (for example, "HubSpot CRM" and "HubSpot" count as one brand) and opens issues for the problems he finds.
-- **The evidence:** Emiliano's files in `data/labels/`, committed from his own GitHub account through pull requests, and the GitHub issues.
+- **Emiliano Millán** labeled by hand 120 of the 200 answers in `data/labels/muestra.csv`, following `data/labels/INSTRUCCIONES.md`, and delivered `data/labels/etiquetas_emiliano.csv` in a pull request; `scripts.eval_extraction` scores the extractor against it. He also reviews how brand names and their aliases are grouped (for example, "HubSpot CRM" and "HubSpot" count as one brand).
+- **The evidence:** Emiliano's files in `data/labels/`, committed from his own GitHub account through a pull request.
 
 ## Limits
 
@@ -321,7 +322,7 @@ How the project uses each unit of Fuentes de Datos (ITAM, fall 2026):
 - Rates describe Claude with a block list. Every arm with web search sends one, so effects compare like with like, but the list itself changes the answers: in our validation on 13 December 2026, answers recommended 7.3 brands on average when the list blocked only example.com and 5.3 with no list, and the brand we tested appeared in 61 of 200 answers against 6 of 200. Read a report's rates against its baseline, not as how often Claude recommends a brand by default.
 - Blocking a path (a source given as `host/path`) is still being verified with `scripts.probe_path_blocking`. Meanwhile every report measures the leaks in each arm and raises an alert above 2%.
 - Answers change over time, so a measurement describes the day it was made.
-- Brand extraction is itself a model call, checked against hand labels (target: F1 ≥ 0.9). The labeling sample interleaves the arms within each question, so rare arms are over-represented, and the F1 isn't weighted by how often each arm occurs.
+- Brand extraction is itself a model call. The 120 hand-labeled answers are there to check it (target: F1 ≥ 0.9), but that comparison hasn't been run yet. The labeling sample interleaves the arms within each question, so rare arms are over-represented, and the F1 isn't weighted by how often each arm occurs.
 - The MVP has no customer accounts, no payments and sends no email. The admin has a single password, and the waitlist has no double opt-in.
 
 Every report and the study carry the same three notices: "Measures Claude Haiku 5.5 through the API with web search. It does not measure the Claude apps or other AI assistants." "AI outputs can be wrong, and they change over time." "These are measured effects, not guarantees. A source with no detectable effect may still matter at a larger sample size."
@@ -349,5 +350,5 @@ Proyecto final de Fuentes de Datos (ITAM, otoño 2026). Es una app web que mide 
 - **Privacidad:** la sección "Privacy requests (ARCO)" trae los comandos exactos para atender los derechos ARCO.
 - **Datos y licencias:** el código es MIT y nuestras mediciones son CC BY 4.0. Los títulos, URLs y fragmentos de terceros quedan excluidos.
 - **Temas del curso:** la tabla "Course topics" ubica los 11 temas en el código. Por ejemplo: el pipeline en las fases del experimento, bash en los scripts de respaldo y purga, expresiones regulares en la validación de fuentes y correos, contenedores con Docker Compose, APIs con la API de Claude y su búsqueda web, y concurrencia con asyncio, el semáforo, el limitador de tasa y el worker.
-- **Equipo:** André Butrón construye. Emiliano Millán etiqueta la muestra de extracción, revisa los alias de las marcas y abre issues. La evidencia está en `data/labels/` y en los issues de GitHub.
+- **Equipo:** André Butrón construye. Emiliano Millán etiquetó a mano 120 de las 200 respuestas de la muestra de extracción y revisa los alias de las marcas. La evidencia está en `data/labels/` y en su pull request.
 - **Límites:** solo mide Claude Haiku 5.5 por la API, no las apps. Con 100 corridas por brazo y 200 en la línea base, un cambio de 20 puntos se detecta de 8 a 10 veces de cada 10 y uno de 15 puntos de 4 a 9 veces de cada 10, según la tasa base y cuántas fuentes se prueben. El bloqueo por ruta sigue en verificación. Las mediciones cambian con el tiempo.
